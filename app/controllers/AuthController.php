@@ -42,7 +42,7 @@ class AuthController
 
             // 2) Étudiant : son matricule, s'il a reçu un mot de passe (mdp_hash non NULL)
             $etudiant = (!$membre && $login !== "") ? $this->etudiants->parMatricule($login) : null;
-            if ($etudiant && $etudiant["mdp_hash"] !== null && password_verify($mdp, $etudiant["mdp_hash"])) {
+            if ($etudiant && $etudiant["statut"] === "valide" && $etudiant["mdp_hash"] !== null && password_verify($mdp, $etudiant["mdp_hash"])) {
                 session_regenerate_id(true);
                 $_SESSION["utilisateur"] = $etudiant["matricule"];
                 $_SESSION["nom_complet"] = $etudiant["prenom"] . " " . $etudiant["nom"];

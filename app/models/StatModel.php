@@ -20,7 +20,8 @@ class StatModel
                     SUM(sexe = 'Masculin') AS garcons,
                     SUM(sexe IS NULL)      AS sexe_inconnu,
                     SUM(classe_id IS NULL) AS sans_classe
-             FROM etudiants"
+             FROM etudiants
+             WHERE statut = 'valide'"
         )->fetch();
     }
 
@@ -65,10 +66,10 @@ class StatModel
                     SUM(t.moyenne >= 10) AS admis,
                     COUNT(t.id) AS classes
              FROM classes c
-             LEFT JOIN etudiants e ON e.classe_id = c.id
+             LEFT JOIN etudiants e ON e.classe_id = c.id AND e.statut = 'valide'
              LEFT JOIN (" . $this->sqlMoyennes() . ") AS t ON t.id = e.id
-             GROUP BY c.id, c.nom
-             ORDER BY c.nom"
+             GROUP BY c.id, c.nom, c.ordre
+             ORDER BY c.ordre, c.nom"
         );
         $req->execute(["trimestre" => $trimestre]);
         return $req->fetchAll();
@@ -114,6 +115,7 @@ class StatModel
             "SELECT e.matricule, e.nom, e.prenom, e.sexe, e.inscrit_le, c.nom AS classe
              FROM etudiants e
              LEFT JOIN classes c ON c.id = e.classe_id
+             WHERE e.statut = 'valide'
              ORDER BY e.inscrit_le DESC, e.id DESC
              LIMIT " . max(1, $limite)
         )->fetchAll();
@@ -125,7 +127,7 @@ class StatModel
         return $this->pdo->query(
             "SELECT DATE_FORMAT(inscrit_le, '%Y-%m') AS mois, COUNT(*) AS nombre
              FROM etudiants
-             WHERE inscrit_le >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+             WHERE statut = 'valide' AND inscrit_le >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
              GROUP BY mois
              ORDER BY mois"
         )->fetchAll();
@@ -134,6 +136,6 @@ class StatModel
     /** Nombre d'étudiants qui ont un accès à l'espace étudiant. */
     public function accesEtudiants(): int
     {
-        return (int) $this->pdo->query("SELECT COUNT(*) FROM etudiants WHERE mdp_hash IS NOT NULL")->fetchColumn();
+        return (int) $this->pdo->query("SELECT COUNT(*) FROM etudiants WHERE mdp_hash IS NOT NULL AND statut = 'valide'")->fetchColumn();
     }
 }

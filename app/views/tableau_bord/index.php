@@ -26,6 +26,24 @@ $max_mois = max(array_merge([1], array_column($par_mois, "nombre")));
     </ul>
 </div>
 
+<!-- À traiter : ce qui attend une décision (directeur) ou une réponse (secrétaire) -->
+<?php $nb = compteurs();
+$a_traiter = est_admin()
+    ? [["validations", "✅", "inscription(s) à valider"], ["rapports", "📋", "rapport(s) à lire"], ["demandes_bulletin", "📄", "demande(s) de bulletin"]]
+    : [["validations", "⏳", "inscription(s) en attente du directeur"], ["notifications", "🔔", "notification(s) non lue(s)"]]; ?>
+<div class="row g-3 mb-4">
+    <?php foreach ($a_traiter as [$act, $ico, $txt]): ?>
+        <div class="col-12 col-md">
+            <a class="card shadow-sm border-0 text-decoration-none h-100 <?= ($nb[$act] ?? 0) > 0 ? "bg-warning-subtle" : "" ?>" href="<?= BASE_URL ?>/index.php?action=<?= e($act) ?>">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <span class="fs-3"><?= $ico ?></span>
+                    <div><div class="fs-4 fw-bold text-body"><?= (int) ($nb[$act] ?? 0) ?></div><div class="small text-muted"><?= e($txt) ?></div></div>
+                </div>
+            </a>
+        </div>
+    <?php endforeach; ?>
+</div>
+
 <!-- Chiffres clés -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg">
@@ -76,14 +94,14 @@ $max_mois = max(array_merge([1], array_column($par_mois, "nombre")));
     <!-- Statistiques par classe -->
     <div class="col-12 col-xl-7">
         <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white fw-semibold">🏫 Statistiques par classe</div>
+            <div class="card-header bg-white fw-semibold">🏫 Statistiques par classe <small class="text-muted fw-normal">(classes qui ont des élèves)</small></div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
                     <thead class="table-light">
                         <tr><th>Classe</th><th class="text-center">Effectif</th><th class="text-center">F / G</th><th class="text-center">Moyenne</th><th style="min-width:9rem;">Réussite</th></tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($par_classe as $c): ?>
+                        <?php foreach (array_filter($par_classe, fn($c) => (int) $c["effectif"] > 0) as $c): ?>
                             <?php $taux = $pct((int) $c["admis"], (int) $c["classes"]); $m = $c["moyenne"] !== null ? (float) $c["moyenne"] : null; ?>
                             <tr>
                                 <td class="fw-semibold"><?= e($c["nom"]) ?></td>

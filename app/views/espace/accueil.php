@@ -20,6 +20,21 @@ $t_courant = trimestre_demande();
     </div>
 </div>
 
+<!-- Rappels : prochains cours et compositions proches (calculés à chaque visite) -->
+<?php if (!empty($rappels)): ?>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+            <span>🔔 Rappels</span>
+            <a class="small" href="<?= BASE_URL ?>/index.php?action=notifications">Toutes les notifications →</a>
+        </div>
+        <ul class="list-group list-group-flush">
+            <?php foreach (array_slice($rappels, 0, 5) as $r): ?>
+                <li class="list-group-item <?= $r["urgent"] ? "list-group-item-warning" : "" ?>"><?= $r["icone"] ?> <?= e($r["texte"]) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
+
 <!-- Résultats par trimestre -->
 <div class="row g-3 mb-4">
     <?php for ($t = 1; $t <= 3; $t++): ?>
@@ -39,7 +54,14 @@ $t_courant = trimestre_demande();
                     <?php endif; ?>
                 </div>
                 <?php if ($r["moyenne"] !== null): ?>
-                    <a class="btn btn-sm btn-outline-primary mt-2" href="<?= BASE_URL ?>/index.php?action=mon_bulletin&amp;t=<?= $t ?>">📄 Voir le bulletin</a>
+                    <?php $dem = $demandes[$t] ?? null; ?>
+                    <?php if ($dem !== null && $dem["statut"] === "validee"): ?>
+                        <a class="btn btn-sm btn-outline-primary mt-2" href="<?= BASE_URL ?>/index.php?action=mon_bulletin&amp;t=<?= $t ?>">📄 Voir le bulletin</a>
+                    <?php elseif ($dem !== null && $dem["statut"] === "en_attente"): ?>
+                        <div class="small text-muted mt-2">⏳ Bulletin demandé, en attente de la direction</div>
+                    <?php else: ?>
+                        <a class="btn btn-sm btn-outline-secondary mt-2" href="<?= BASE_URL ?>/index.php?action=mon_bulletin">📨 Demander le bulletin</a>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div></div>
         </div>

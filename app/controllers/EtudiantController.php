@@ -140,11 +140,26 @@ class EtudiantController
             if ($id > 0) {
                 $this->modele->mettreAJour($id, $donnees);
                 journaliser("Étudiant modifié : " . $matricule);
-                flash("Étudiant modifié.");
+                // Inscription refusée puis corrigée par la secrétaire : elle repart chez le directeur
+                if ($existant["statut"] === "refuse" && !est_admin()) {
+                    $this->modele->changerStatut($id, "en_attente");
+                    $retour = "validations";
+                    flash("Fiche corrigée et renvoyée au directeur pour validation.");
+                } else {
+                    flash("Étudiant modifié.");
+                }
             } else {
-                $this->modele->ajouter($donnees);
-                journaliser("Étudiant inscrit : " . $matricule . " (" . $prenom . " " . $nom . ")");
-                flash("Étudiant ajouté.");
+                // Le directeur inscrit directement ; la secrétaire, elle, attend sa validation.
+                $statut = est_admin() ? "valide" : "en_attente";
+                $this->modele->ajouter($donnees, $statut, $_SESSION["utilisateur"]);
+                journaliser("Étudiant inscrit : " . $matricule . " (" . $prenom . " " . $nom . ")"
+                    . ($statut === "en_attente" ? ", en attente de validation" : ""));
+                if ($statut === "en_attente") {
+                    $retour = "validations";
+                    flash("Inscription enregistrée. L'étudiant apparaîtra dans la liste dès que le directeur l'aura validé.");
+                } else {
+                    flash("Étudiant ajouté.");
+                }
             }
         } catch (PDOException $ex) {
             supprimer_fichier_photo($nouvelle);
@@ -160,7 +175,7 @@ class EtudiantController
             supprimer_fichier_photo($ancienne);
         }
 
-        rediriger("liste");
+        rediriger($retour ?? "liste");
     }
 
     public function supprimer(): void

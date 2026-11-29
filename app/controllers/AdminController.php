@@ -215,12 +215,15 @@ class AdminController
         csrf_verifier();
 
         $nom = post("nom");
+        $cycle = post("cycle");
         $erreurs = [];
-        if (mb_strlen($nom) < 2 || mb_strlen($nom) > 50) {
+        if (!in_array($cycle, ["college", "lycee", "universite"], true)) {
+            $erreurs[] = "Choisissez le cycle de la classe (collège, lycée ou université).";
+        } elseif (mb_strlen($nom) < 2 || mb_strlen($nom) > 50) {
             $erreurs[] = "Le nom doit contenir entre 2 et 50 caractères.";
         } else {
             try {
-                $this->admin->ajouterClasse($nom);
+                $this->admin->ajouterClasse($nom, $cycle);
                 journaliser("Classe créée : " . $nom);
                 flash("Classe créée.");
                 rediriger("classes");

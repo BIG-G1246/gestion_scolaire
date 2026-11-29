@@ -4,6 +4,14 @@
     <a href="<?= BASE_URL ?>/index.php?action=formulaire" class="btn btn-success">➕ Ajouter</a>
 </div>
 
+<?php $attente = compteurs()["validations"] ?? 0; ?>
+<?php if ($attente > 0): ?>
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>⏳ <?= (int) $attente ?> inscription<?= $attente > 1 ? "s" : "" ?> <?= est_admin() ? "attend" . ($attente > 1 ? "ent" : "") . " votre validation" : "en attente de validation par le directeur" ?> : elle<?= $attente > 1 ? "s" : "" ?> n'apparai<?= $attente > 1 ? "ssent" : "t" ?> pas encore ici.</span>
+        <a class="btn btn-sm btn-warning" href="<?= BASE_URL ?>/index.php?action=validations">Voir</a>
+    </div>
+<?php endif; ?>
+
 <!-- Barre de recherche.
      1) Sans JavaScript : le formulaire envoie ?q=... au serveur, qui filtre en SQL (EtudiantModel::rechercher).
      2) Avec JavaScript : le tableau se filtre en direct pendant la frappe, sans recharger la page (script en bas). -->

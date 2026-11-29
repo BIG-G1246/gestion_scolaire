@@ -10,7 +10,7 @@ class ClasseModel
 
     public function tous(): array
     {
-        return $this->pdo->query("SELECT id, nom FROM classes ORDER BY nom")->fetchAll();
+        return $this->pdo->query("SELECT id, nom, cycle FROM classes ORDER BY ordre, nom")->fetchAll();
     }
 
     public function parId(int $id): ?array

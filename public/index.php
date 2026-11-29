@@ -23,6 +23,9 @@ require RACINE . "/app/models/NoteModel.php";
 require RACINE . "/app/models/PlanningModel.php";
 require RACINE . "/app/models/StatModel.php";
 require RACINE . "/app/models/AdminModel.php";
+require RACINE . "/app/models/RapportModel.php";
+require RACINE . "/app/models/DemandeBulletinModel.php";
+require RACINE . "/app/models/NotificationModel.php";
 
 // Contrôleurs
 require RACINE . "/app/controllers/EtudiantController.php";
@@ -33,6 +36,10 @@ require RACINE . "/app/controllers/TableauBordController.php";
 require RACINE . "/app/controllers/PlanningController.php";
 require RACINE . "/app/controllers/AdminController.php";
 require RACINE . "/app/controllers/EspaceController.php";
+require RACINE . "/app/controllers/ValidationController.php";
+require RACINE . "/app/controllers/RapportController.php";
+require RACINE . "/app/controllers/DemandeBulletinController.php";
+require RACINE . "/app/controllers/NotificationController.php";
 
 verifier_expiration();
 
@@ -166,6 +173,47 @@ switch ($action) {
         break;
     case "mon_bulletin":
         (new EspaceController($pdo))->bulletin();
+        break;
+    case "demander_bulletin":
+        (new EspaceController($pdo))->demanderBulletin();
+        break;
+
+    // Validation des inscriptions (directeur ; la secrétaire voit les siennes)
+    case "validations":
+        (new ValidationController($pdo))->index();
+        break;
+    case "validation_traiter":
+        (new ValidationController($pdo))->traiter();
+        break;
+
+    // Rapports secrétaire -> directeur
+    case "rapports":
+        (new RapportController($pdo))->liste();
+        break;
+    case "rapport":
+        (new RapportController($pdo))->voir();
+        break;
+    case "rapport_formulaire":
+        (new RapportController($pdo))->formulaire();
+        break;
+    case "rapport_enregistrer":
+        (new RapportController($pdo))->enregistrer();
+        break;
+    case "rapport_traiter":
+        (new RapportController($pdo))->traiter();
+        break;
+
+    // Demandes de bulletin (direction)
+    case "demandes_bulletin":
+        (new DemandeBulletinController($pdo))->liste();
+        break;
+    case "demande_traiter":
+        (new DemandeBulletinController($pdo))->traiter();
+        break;
+
+    // Notifications (tous les rôles)
+    case "notifications":
+        (new NotificationController($pdo))->index();
         break;
 
     default:

@@ -70,12 +70,20 @@
                             <label for="classe_id" class="form-label">Classe</label>
                             <select name="classe_id" id="classe_id" class="form-select">
                                 <option value="">Non affecté</option>
-                                <?php foreach ($classes as $c): ?>
+                                <?php // <optgroup> : les classes sont regroupées par cycle dans la liste déroulante
+                                $cycle_ouvert = false; $cycle_courant = "-";
+                                foreach ($classes as $c):
+                                    if (($c["cycle"] ?? null) !== $cycle_courant):
+                                        if ($cycle_ouvert) echo "</optgroup>";
+                                        $cycle_courant = $c["cycle"] ?? null; $cycle_ouvert = true; ?>
+                                        <optgroup label="<?= e(libelle_cycle($cycle_courant)) ?>">
+                                    <?php endif; ?>
                                     <option value="<?= (int) $c["id"] ?>"
                                         <?= (string) $valeurs["classe_id"] === (string) $c["id"] ? "selected" : "" ?>>
                                         <?= e($c["nom"]) ?>
                                     </option>
-                                <?php endforeach; ?>
+                                <?php endforeach;
+                                if ($cycle_ouvert) echo "</optgroup>"; ?>
                             </select>
                         </div>
                     </div>

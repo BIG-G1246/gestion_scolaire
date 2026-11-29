@@ -242,3 +242,75 @@ function journaliser(string $action, ?string $utilisateur = null, ?string $role 
         "ip"          => $_SERVER["REMOTE_ADDR"] ?? null,
     ]);
 }
+
+/**
+ * Compteurs affichés en badge dans le menu (calculés une seule fois par page grâce à "static").
+ * Étudiant : notifications non lues + rappels. Secrétaire : ses notifications et ses inscriptions en attente.
+ * Directeur : ce qu'il doit traiter (inscriptions, rapports, demandes de bulletin).
+ */
+function compteurs(): array
+{
+    static $compteurs = null;
+    if ($compteurs !== null) {
+        return $compteurs;
+    }
+    global $pdo;
+    $compteurs = [];
+    if (!est_connecte()) {
+        return $compteurs;
+    }
+    $notifs = new NotificationModel($pdo);
+
+    if (est_etudiant()) {
+        $id = (int) $_SESSION["etudiant_id"];
+        $moi = (new EtudiantModel($pdo))->avecClasse($id);
+        $rappels = $notifs->rappelsEtudiant(isset($moi["classe_id"]) ? (int) $moi["classe_id"] : null);
+        $compteurs["notifications"] = $notifs->nbNonLues($id, null) + count(array_filter($rappels, fn($r) => $r["urgent"]));
+        return $compteurs;
+    }
+
+    $login = $_SESSION["utilisateur"];
+    $compteurs["notifications"] = $notifs->nbNonLues(null, $login);
+    if (est_admin()) {
+        $compteurs["validations"]       = (new EtudiantModel($pdo))->nbEnAttente();
+        $compteurs["rapports"]          = (new RapportModel($pdo))->nbATraiter();
+        $compteurs["demandes_bulletin"] = (new DemandeBulletinModel($pdo))->nbEnAttente();
+    } else {
+        $compteurs["validations"] = (new EtudiantModel($pdo))->nbEnAttente($login);
+    }
+    return $compteurs;
+}
+
+/** Nom lisible du cycle d'une classe. */
+function libelle_cycle(?string $cycle): string
+{
+    return ["college" => "Collège", "lycee" => "Lycée", "universite" => "Université"][$cycle] ?? "Autres classes";
+}
+
+/** Badge Bootstrap d'un statut (inscription, rapport, demande de bulletin). */
+function badge_statut(string $statut): string
+{
+    $badges = [
+        "en_attente" => ["warning", "En attente"],
+        "envoye"     => ["warning", "À traiter"],
+        "valide"     => ["success", "Validé"],
+        "validee"    => ["success", "Validée"],
+        "refuse"     => ["danger", "Refusé"],
+        "decline"    => ["danger", "Décliné"],
+        "declinee"   => ["danger", "Déclinée"],
+    ];
+    [$couleur, $texte] = $badges[$statut] ?? ["secondary", $statut];
+    return '<span class="badge text-bg-' . $couleur . '">' . e($texte) . '</span>';
+}
+
+/** "2026-12-07 14:05:00" devient "07/12/2026 à 14h05". */
+function date_heure_fr(?string $date): string
+{
+    return $date === null ? "" : date("d/m/Y \à H\hi", strtotime($date));
+}
+
+/** Texte long saisi par l'utilisateur : nettoyé (e) puis retours à la ligne conservés (nl2br). */
+function texte_long(?string $texte): string
+{
+    return nl2br(e($texte));
+}

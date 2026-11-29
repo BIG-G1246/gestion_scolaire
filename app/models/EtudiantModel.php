@@ -14,6 +14,7 @@ class EtudiantModel
             "SELECT e.id, e.matricule, e.nom, e.prenom, e.photo, (e.mdp_hash IS NOT NULL) AS a_acces, c.nom AS classe
              FROM etudiants e
              LEFT JOIN classes c ON c.id = e.classe_id
+             WHERE e.statut = 'valide'
              ORDER BY e.nom, e.prenom"
         )->fetchAll();
     }
@@ -32,12 +33,13 @@ class EtudiantModel
             "SELECT e.id, e.matricule, e.nom, e.prenom, e.photo, (e.mdp_hash IS NOT NULL) AS a_acces, c.nom AS classe
              FROM etudiants e
              LEFT JOIN classes c ON c.id = e.classe_id
-             WHERE e.nom LIKE :t1
+             WHERE e.statut = 'valide'
+               AND (e.nom LIKE :t1
                 OR e.prenom LIKE :t2
                 OR e.matricule LIKE :t3
                 OR CONCAT(e.prenom, ' ', e.nom) LIKE :t4
                 OR CONCAT(e.nom, ' ', e.prenom) LIKE :t5
-                OR REPLACE(c.nom, ' ', '') LIKE :classe
+                OR REPLACE(c.nom, ' ', '') LIKE :classe)
              ORDER BY c.nom, e.nom, e.prenom"
         );
         $req->execute(["t1" => $texte, "t2" => $texte, "t3" => $texte, "t4" => $texte, "t5" => $texte, "classe" => $classe]);
@@ -49,7 +51,7 @@ class EtudiantModel
     {
         $req = $this->pdo->prepare(
             "SELECT id, matricule, nom, prenom, sexe, tel, photo, (mdp_hash IS NOT NULL) AS a_acces
-             FROM etudiants WHERE classe_id = :id ORDER BY nom, prenom"
+             FROM etudiants WHERE classe_id = :id AND statut = 'valide' ORDER BY nom, prenom"
         );
         $req->execute(["id" => $classeId]);
         return $req->fetchAll();
@@ -62,13 +64,17 @@ class EtudiantModel
         return $req->fetch() ?: null;
     }
 
-    public function ajouter(array $d): int
+    /**
+     * $statut : 'valide' si le directeur inscrit lui-même l'étudiant,
+     * 'en_attente' si c'est la secrétaire (il faudra la validation du directeur).
+     */
+    public function ajouter(array $d, string $statut = "valide", ?string $inscritPar = null): int
     {
         $req = $this->pdo->prepare(
-            "INSERT INTO etudiants (matricule, nom, prenom, email, tel, sexe, photo, classe_id)
-            VALUES (:matricule, :nom, :prenom, :email, :tel, :sexe, :photo, :classe_id)"
+            "INSERT INTO etudiants (matricule, nom, prenom, email, tel, sexe, photo, classe_id, statut, inscrit_par)
+            VALUES (:matricule, :nom, :prenom, :email, :tel, :sexe, :photo, :classe_id, :statut, :inscrit_par)"
         );
-        $req->execute($d);
+        $req->execute(array_merge($d, ["statut" => $statut, "inscrit_par" => $inscritPar]));
         return (int) $this->pdo->lastInsertId();
     }
 
@@ -94,7 +100,7 @@ class EtudiantModel
     public function parMatricule(string $matricule): ?array
     {
         $req = $this->pdo->prepare(
-            "SELECT id, matricule, nom, prenom, mdp_hash FROM etudiants WHERE matricule = :matricule"
+            "SELECT id, matricule, nom, prenom, mdp_hash, statut FROM etudiants WHERE matricule = :matricule"
         );
         $req->execute(["matricule" => $matricule]);
         return $req->fetch() ?: null;
@@ -119,5 +125,54 @@ class EtudiantModel
         );
         $req->execute(["id" => $id]);
         return $req->fetch() ?: null;
+    }
+
+    /* ---------- Validation des inscriptions par le directeur ---------- */
+
+    /**
+     * Inscriptions pas encore validées. $auteur = login de la secrétaire : seulement les siennes
+     * (en attente ET refusées, pour qu'elle voie le motif). $auteur = null (directeur) : toutes les attentes.
+     */
+    public function nonValides(?string $auteur = null): array
+    {
+        $sql = "SELECT e.id, e.matricule, e.nom, e.prenom, e.sexe, e.tel, e.email, e.photo, e.statut, e.motif_refus,
+                       e.inscrit_par, e.inscrit_le, c.nom AS classe
+                FROM etudiants e
+                LEFT JOIN classes c ON c.id = e.classe_id";
+        if ($auteur === null) {
+            $req = $this->pdo->prepare($sql . " WHERE e.statut = 'en_attente' ORDER BY e.inscrit_le, e.id");
+            $req->execute();
+        } else {
+            $req = $this->pdo->prepare($sql . " WHERE e.statut <> 'valide' AND e.inscrit_par = :auteur ORDER BY e.statut, e.inscrit_le DESC");
+            $req->execute(["auteur" => $auteur]);
+        }
+        return $req->fetchAll();
+    }
+
+    /** Nombre d'inscriptions en attente ($auteur : seulement celles de cette secrétaire). */
+    public function nbEnAttente(?string $auteur = null): int
+    {
+        if ($auteur === null) {
+            return (int) $this->pdo->query("SELECT COUNT(*) FROM etudiants WHERE statut = 'en_attente'")->fetchColumn();
+        }
+        $req = $this->pdo->prepare("SELECT COUNT(*) FROM etudiants WHERE statut = 'en_attente' AND inscrit_par = :auteur");
+        $req->execute(["auteur" => $auteur]);
+        return (int) $req->fetchColumn();
+    }
+
+    /** Décision du directeur ('valide' ou 'refuse'), ou retour 'en_attente' après correction. */
+    public function changerStatut(int $id, string $statut, ?string $motif = null, ?string $par = null): void
+    {
+        $req = $this->pdo->prepare(
+            "UPDATE etudiants SET statut = :statut, motif_refus = :motif, valide_par = :par, valide_le = :quand
+             WHERE id = :id"
+        );
+        $req->execute([
+            "statut" => $statut,
+            "motif"  => $motif,
+            "par"    => $par,
+            "quand"  => $statut === "en_attente" ? null : date("Y-m-d H:i:s"),
+            "id"     => $id,
+        ]);
     }
 }
