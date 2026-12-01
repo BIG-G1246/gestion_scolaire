@@ -33,7 +33,8 @@
 // Menu selon le rôle. Chaque section : titre => [action => [icône, libellé]].
 $action_courante = $_GET["action"] ?? "accueil";
 // Pages "enfants" : elles allument l'entrée de menu de leur parent
-$parents = ["classe" => "classes", "formulaire" => "liste", "modifier" => "liste", "notes" => "liste", "bulletin" => "liste", "acces" => "liste", "matiere_formulaire" => "matieres"];
+$parents = ["classe" => "classes", "formulaire" => "liste", "modifier" => "liste", "notes" => "liste", "bulletin" => "liste", "acces" => "liste", "matiere_formulaire" => "matieres",
+            "rapport" => "rapports", "rapport_formulaire" => "rapports"];
 $action_menu = $parents[$action_courante] ?? $action_courante;
 
 $sections = [];
@@ -42,19 +43,24 @@ if (est_etudiant()) {
         "mon_espace"          => ["🏠", "Accueil"],
         "mon_emploi_du_temps" => ["🗓️", "Emploi du temps"],
         "mon_bulletin"        => ["📄", "Mes bulletins"],
+        "notifications"       => ["🔔", "Notifications"],
     ];
 } elseif (est_connecte()) {
     $sections["Général"] = [
-        "tableau_bord" => ["📊", "Tableau de bord"],
+        "tableau_bord"  => ["📊", "Tableau de bord"],
+        "notifications" => ["🔔", "Notifications"],
     ];
     $sections["Scolarité"] = [
         "liste"           => ["👥", "Étudiants"],
+        "validations"     => ["✅", est_admin() ? "Inscriptions à valider" : "Inscriptions en attente"],
         "classes"         => ["🏫", "Classes"],
         "emploi_du_temps" => ["🗓️", "Emploi du temps"],
         "compositions"    => ["📝", "Compositions"],
+        "rapports"        => ["📋", est_admin() ? "Rapports reçus" : "Rapports au directeur"],
     ];
     if (est_admin()) {
         $sections["Direction"] = [
+            "demandes_bulletin" => ["📄", "Demandes de bulletin"],
             "matieres" => ["📚", "Matières"],
             "caisse"   => ["💰", "Caisse"],
             "journal"  => ["🕵️", "Journal d'activité"],
@@ -62,6 +68,8 @@ if (est_etudiant()) {
         ];
     }
 }
+// Pastilles rouges du menu : nombre de notifications ou d'éléments à traiter
+$badges = compteurs();
 ?>
 <?php if (est_connecte()): ?>
     <!-- Barre du haut : visible seulement sur téléphone et tablette, avec le bouton ☰ qui ouvre le menu -->
@@ -70,6 +78,11 @@ if (est_etudiant()) {
             <button class="btn btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral"
                     aria-controls="menuLateral" aria-label="Ouvrir le menu">☰</button>
             <a class="navbar-brand fw-bold mx-auto" href="<?= BASE_URL ?>/index.php?action=accueil">🎓 Gestion Scolaire</a>
+            <a class="btn btn-outline-light position-relative" href="<?= BASE_URL ?>/index.php?action=notifications" aria-label="Notifications">🔔
+                <?php if (($badges["notifications"] ?? 0) > 0): ?>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger"><?= (int) $badges["notifications"] ?></span>
+                <?php endif; ?>
+            </a>
         </div>
     </nav>
 
@@ -90,6 +103,9 @@ if (est_etudiant()) {
                                <?= $cle === $action_menu ? 'aria-current="page"' : "" ?>
                                href="<?= BASE_URL ?>/index.php?action=<?= e($cle) ?>">
                                 <span class="icone"><?= $icone ?></span><?= e($libelle) ?>
+                                <?php if (($badges[$cle] ?? 0) > 0): ?>
+                                    <span class="badge rounded-pill text-bg-danger ms-auto"><?= (int) $badges[$cle] ?></span>
+                                <?php endif; ?>
                             </a>
                         </li>
                     <?php endforeach; ?>

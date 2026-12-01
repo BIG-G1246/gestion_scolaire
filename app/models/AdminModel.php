@@ -53,7 +53,7 @@ class AdminModel
             "SELECT e.matricule, e.nom, e.prenom, c.nom AS classe
              FROM etudiants e
              LEFT JOIN classes c ON c.id = e.classe_id
-             WHERE NOT EXISTS (
+             WHERE e.statut = 'valide' AND NOT EXISTS (
                  SELECT 1 FROM mouvements mv WHERE mv.etudiant_id = e.id AND mv.type = 'entree'
              )
              ORDER BY e.nom, e.prenom"
@@ -112,9 +112,9 @@ class AdminModel
     public function classesAvecEffectif(): array
     {
         return $this->pdo->query(
-            "SELECT c.id, c.nom, COUNT(e.id) AS effectif
-             FROM classes c LEFT JOIN etudiants e ON e.classe_id = c.id
-             GROUP BY c.id, c.nom ORDER BY c.nom"
+            "SELECT c.id, c.nom, c.cycle, COUNT(e.id) AS effectif
+             FROM classes c LEFT JOIN etudiants e ON e.classe_id = c.id AND e.statut = 'valide'
+             GROUP BY c.id, c.nom, c.cycle, c.ordre ORDER BY c.ordre, c.nom"
         )->fetchAll();
     }
 
@@ -122,18 +122,20 @@ class AdminModel
     public function classeParId(int $id): ?array
     {
         $req = $this->pdo->prepare(
-            "SELECT c.id, c.nom, COUNT(e.id) AS effectif
-             FROM classes c LEFT JOIN etudiants e ON e.classe_id = c.id
-             WHERE c.id = :id GROUP BY c.id, c.nom"
+            "SELECT c.id, c.nom, c.cycle, COUNT(e.id) AS effectif
+             FROM classes c LEFT JOIN etudiants e ON e.classe_id = c.id AND e.statut = 'valide'
+             WHERE c.id = :id GROUP BY c.id, c.nom, c.cycle"
         );
         $req->execute(["id" => $id]);
         return $req->fetch() ?: null;
     }
 
-    public function ajouterClasse(string $nom): void
+    /** $cycle : 'college', 'lycee', 'universite' ou null. Une nouvelle classe se range après les autres de son cycle. */
+    public function ajouterClasse(string $nom, ?string $cycle = null): void
     {
-        $req = $this->pdo->prepare("INSERT INTO classes (nom) VALUES (:nom)");
-        $req->execute(["nom" => $nom]);
+        $req = $this->pdo->prepare("INSERT INTO classes (nom, cycle, ordre) VALUES (:nom, :cycle, :ordre)");
+        $ordre = ["college" => 45, "lycee" => 75, "universite" => 105][$cycle] ?? 999;
+        $req->execute(["nom" => $nom, "cycle" => $cycle, "ordre" => $ordre]);
     }
 
     /** Les étudiants de la classe deviennent "non affectés" (ON DELETE SET NULL). */
