@@ -33,7 +33,7 @@
 // Menu selon le rôle. Chaque section : titre => [action => [icône, libellé]].
 $action_courante = $_GET["action"] ?? "accueil";
 // Pages "enfants" : elles allument l'entrée de menu de leur parent
-$parents = ["classe" => "classes", "formulaire" => "liste", "modifier" => "liste", "notes" => "liste", "bulletin" => "liste", "acces" => "liste", "matiere_formulaire" => "matieres",
+$parents = ["classe" => "classes", "formulaire" => "liste", "modifier" => "liste", "notes" => "liste", "voir" => "liste", "bulletin" => "liste", "acces" => "liste", "matiere_formulaire" => "matieres",
             "rapport" => "rapports", "rapport_formulaire" => "rapports"];
 $action_menu = $parents[$action_courante] ?? $action_courante;
 

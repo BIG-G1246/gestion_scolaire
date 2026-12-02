@@ -66,7 +66,7 @@ ob_start();
                                    placeholder="Motif (obligatoire pour refuser)" aria-label="Motif du refus">
                             <button name="decision" value="valider" class="btn btn-sm btn-success">✔ Valider</button>
                             <button name="decision" value="refuser" class="btn btn-sm btn-outline-danger">✖ Refuser</button>
-                            <a class="btn btn-sm btn-link" href="<?= BASE_URL ?>/index.php?action=modifier&amp;id=<?= (int) $i["id"] ?>">Voir la fiche</a>
+                            <a class="btn btn-sm btn-link" href="<?= BASE_URL ?>/index.php?action=voir&amp;id=<?= (int) $i["id"] ?>">Voir la fiche</a>
                         </form>
                     <?php elseif ($i["statut"] === "refuse"): ?>
                         <a class="btn btn-sm btn-primary" href="<?= BASE_URL ?>/index.php?action=modifier&amp;id=<?= (int) $i["id"] ?>">✏️ Corriger et renvoyer</a>

@@ -36,6 +36,44 @@ class EtudiantController
         require RACINE . "/app/views/etudiants/formulaire.php";
     }
 
+    /**
+     * action=voir&id=3 : fiche complète de l'étudiant (lecture seule).
+     * Identité, classe, parent, frais et paiements, résultats de chaque période,
+     * demandes de bulletin et emploi du temps. Les paiements détaillés : directeur seulement.
+     */
+    public function voir(): void
+    {
+        exiger_connexion();
+        global $pdo;
+        $id = (int) ($_GET["id"] ?? 0);
+        $fiche = $id > 0 ? $this->modele->parId($id) : null;
+        if (!$fiche) {
+            $this->introuvable();
+            return;
+        }
+        $etudiant = array_merge($fiche, $this->modele->avecClasse($id));
+        $classe_id = $etudiant["classe_id"] !== null ? (int) $etudiant["classe_id"] : null;
+
+        // Résultats de chaque trimestre (ou semestre) avec rang, mention et décision
+        $notes = new NoteController($pdo);
+        $resultats = [];
+        foreach (array_keys(periodes($etudiant["cycle"])) as $p) {
+            $resultats[$p] = $notes->donneesBulletin($id, $p);
+        }
+        $frais = [
+            "annuels" => frais_annuels($etudiant),
+            "dus"     => frais_dus($etudiant),
+            "paye"    => $this->modele->totalPaye($id),
+        ];
+        $paiements = est_admin() ? $this->modele->paiements($id) : [];
+        $demandes  = (new DemandeBulletinModel($pdo))->parEtudiant($id);
+        $semestre  = $etudiant["cycle"] === "universite" ? periode_en_cours("universite") : null;
+        $cours     = $classe_id !== null ? (new PlanningModel($pdo))->coursClasse($classe_id, $semestre) : [];
+
+        $titre = $etudiant["prenom"] . " " . $etudiant["nom"];
+        require RACINE . "/app/views/etudiants/fiche.php";
+    }
+
     public function modifier(): void
     {
         exiger_connexion();

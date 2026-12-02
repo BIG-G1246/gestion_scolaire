@@ -86,6 +86,8 @@
                     <?php endif; ?>
                 </td>
                 <td class="text-end text-nowrap">
+                    <a href="<?= BASE_URL ?>/index.php?action=voir&amp;id=<?= (int) $etu["id"] ?>"
+                       class="btn btn-sm btn-info text-white" title="Voir toute la fiche de l'étudiant">👁️ Voir</a>
                     <a href="<?= BASE_URL ?>/index.php?action=notes&amp;id=<?= (int) $etu["id"] ?>"
                        class="btn btn-sm btn-outline-primary">Notes</a>
                     <a href="<?= BASE_URL ?>/index.php?action=bulletin&amp;id=<?= (int) $etu["id"] ?>"

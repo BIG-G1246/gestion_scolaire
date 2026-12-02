@@ -83,6 +83,9 @@ switch ($action) {
     case "formulaire":
         $controleur->formulaire();
         break;
+    case "voir":
+        $controleur->voir();
+        break;
     case "modifier":
         $controleur->modifier();
         break;

@@ -127,6 +127,7 @@ ob_start();
                 <td><?= $etu["sexe"] === "Feminin" ? "F" : ($etu["sexe"] === "Masculin" ? "M" : "—") ?></td>
                 <td><?= e($etu["tel"] ?? "—") ?></td>
                 <td class="text-end text-nowrap d-print-none">
+                    <a href="<?= BASE_URL ?>/index.php?action=voir&amp;id=<?= (int) $etu["id"] ?>" class="btn btn-sm btn-info text-white">👁️ Voir</a>
                     <a href="<?= BASE_URL ?>/index.php?action=notes&amp;id=<?= (int) $etu["id"] ?>" class="btn btn-sm btn-outline-primary">Notes</a>
                     <a href="<?= BASE_URL ?>/index.php?action=bulletin&amp;id=<?= (int) $etu["id"] ?>" class="btn btn-sm btn-outline-success">Bulletin</a>
                     <a href="<?= BASE_URL ?>/index.php?action=modifier&amp;id=<?= (int) $etu["id"] ?>" class="btn btn-sm btn-outline-secondary">Modifier</a>
