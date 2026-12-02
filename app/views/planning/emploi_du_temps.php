@@ -12,9 +12,24 @@ $peut_supprimer = true;
                 <option value="<?= (int) $c["id"] ?>" <?= (int) $c["id"] === $classe_id ? "selected" : "" ?>><?= e($c["nom"]) ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($semestre !== null): ?>
+            <select name="s" class="form-select" onchange="this.form.submit()" aria-label="Semestre">
+                <?php foreach (periodes("universite", $classe["nom"]) as $p => $lib): ?>
+                    <option value="<?= $p ?>" <?= $p === $semestre ? "selected" : "" ?>><?= e($lib) ?></option>
+                <?php endforeach; ?>
+            </select>
+        <?php endif; ?>
         <noscript><button class="btn btn-primary">Voir</button></noscript>
     </form>
 </div>
+<?php if ($classe !== null): ?>
+    <p class="text-muted small mb-3">
+        <?= e(libelle_cycle($classe["cycle"])) ?><?= $classe["filiere"] ? " · filière " . e($classe["filiere"]) : "" ?>
+        <?= $semestre !== null ? " · " . e(libelle_periode("universite", $semestre, $classe["nom"])) : "" ?>
+        · <?= count($cours) ?> cours par semaine
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-2 no-print" onclick="window.print()">🖨️ Imprimer</button>
+    </p>
+<?php endif; ?>
 
 <?php if ($classe === null): ?>
     <div class="alert alert-info">Créez d'abord une classe.</div>
@@ -28,6 +43,7 @@ $peut_supprimer = true;
             <form method="post" action="<?= BASE_URL ?>/index.php?action=cours_enregistrer" class="row g-2 align-items-end">
                 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="classe_id" value="<?= (int) $classe_id ?>">
+                <input type="hidden" name="periode" value="<?= (int) $semestre ?>">
                 <div class="col-6 col-md-2">
                     <label class="form-label small" for="jour">Jour</label>
                     <select name="jour" id="jour" class="form-select">

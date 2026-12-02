@@ -50,6 +50,9 @@ ob_start();
                                     </div>
                                     <div class="valeur fs-4"><?= (int) $c["effectif"] ?></div>
                                     <div class="text-muted small">étudiant<?= $c["effectif"] > 1 ? "s" : "" ?></div>
+                                    <?php if ((int) ($c["frais_mensuel"] ?? 0) > 0): ?>
+                                        <div class="small mt-1" title="Inscription + mensualité">💰 <?= e(fcfa((int) $c["frais_mensuel"])) ?>/mois</div>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="card-footer bg-white border-0 pt-0 d-flex flex-wrap gap-1">
                                     <a class="btn btn-sm btn-primary" href="<?= BASE_URL ?>/index.php?action=classe&amp;id=<?= (int) $c["id"] ?>">Ouvrir</a>

@@ -21,7 +21,7 @@ $mois_fr = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet"
                 <div class="card-body">
                     <div class="d-flex justify-content-between">
                         <h3 class="h6 fw-bold mb-0"><?= e($d["prenom"]) ?> <?= e($d["nom"]) ?></h3>
-                        <span class="badge text-bg-primary">Trimestre <?= (int) $d["trimestre"] ?></span>
+                        <span class="badge text-bg-primary"><?= e(libelle_periode($d["cycle"], (int) $d["trimestre"], $d["classe"])) ?></span>
                     </div>
                     <div class="small text-muted mb-2"><?= e($d["matricule"]) ?> · <?= e($d["classe"] ?? "Sans classe") ?> · demandé le <?= e(date_heure_fr($d["cree_le"])) ?></div>
                     <?php if ($paye): ?>
@@ -29,7 +29,9 @@ $mois_fr = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet"
                     <?php else: ?>
                         <div class="alert alert-danger py-2 small mb-2">❌ Aucun paiement en <?= e($mois) ?>.</div>
                     <?php endif; ?>
-                    <div class="small text-muted">Total payé depuis la rentrée : <?= e(fcfa((int) $d["paye_total"])) ?></div>
+                    <?php $dus = frais_dus($d); $reste = max(0, $dus - (int) $d["paye_total"]); ?>
+                    <div class="small text-muted">Total payé depuis la rentrée : <?= e(fcfa((int) $d["paye_total"])) ?> sur <?= e(fcfa($dus)) ?> dus à ce jour
+                        <?= $reste > 0 ? '· <span class="text-danger fw-semibold">reste ' . e(fcfa($reste)) . '</span>' : '· <span class="text-success fw-semibold">à jour</span>' ?></div>
                 </div>
                 <div class="card-footer bg-white border-0 pt-0">
                     <form method="post" action="<?= BASE_URL ?>/index.php?action=demande_traiter" class="d-flex flex-wrap gap-2">
@@ -55,7 +57,7 @@ $mois_fr = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet"
                 <tr>
                     <td><?= e($d["prenom"]) ?> <?= e($d["nom"]) ?> <small class="text-muted"><?= e($d["matricule"]) ?></small></td>
                     <td><?= e($d["classe"] ?? "—") ?></td>
-                    <td>T<?= (int) $d["trimestre"] ?></td>
+                    <td><?= e(libelle_periode($d["cycle"], (int) $d["trimestre"], $d["classe"], true)) ?></td>
                     <td><?= badge_statut($d["statut"]) ?></td>
                     <td class="small"><?= e($d["motif"] ?? "") ?></td>
                     <td class="small"><?= e(date_fr($d["traite_le"])) ?></td>

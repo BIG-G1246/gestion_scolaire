@@ -53,7 +53,8 @@ class DemandeBulletinModel
     public function liste(string $statut = "en_attente", int $limite = 100): array
     {
         $sql = "SELECT d.id, d.trimestre, d.statut, d.motif, d.traite_par, d.traite_le, d.cree_le,
-                       e.id AS etudiant_id, e.matricule, e.nom, e.prenom, c.nom AS classe,
+                       e.id AS etudiant_id, e.matricule, e.nom, e.prenom, c.nom AS classe, c.cycle,
+                       c.frais_inscription, c.frais_mensuel, c.nb_mensualites,
                        (SELECT COALESCE(SUM(mv.montant), 0) FROM mouvements mv
                         WHERE mv.etudiant_id = e.id AND mv.type = 'entree'
                           AND DATE_FORMAT(mv.date_mvt, '%Y-%m') = DATE_FORMAT(d.cree_le, '%Y-%m')) AS paye_mois,
@@ -74,8 +75,9 @@ class DemandeBulletinModel
     public function parId(int $id): ?array
     {
         $req = $this->pdo->prepare(
-            "SELECT d.*, e.matricule, e.nom, e.prenom
+            "SELECT d.*, e.matricule, e.nom, e.prenom, c.nom AS classe, c.cycle
              FROM demandes_bulletin d JOIN etudiants e ON e.id = d.etudiant_id
+             LEFT JOIN classes c ON c.id = e.classe_id
              WHERE d.id = :id"
         );
         $req->execute(["id" => $id]);

@@ -71,8 +71,8 @@ class EtudiantModel
     public function ajouter(array $d, string $statut = "valide", ?string $inscritPar = null): int
     {
         $req = $this->pdo->prepare(
-            "INSERT INTO etudiants (matricule, nom, prenom, email, tel, sexe, photo, classe_id, statut, inscrit_par)
-            VALUES (:matricule, :nom, :prenom, :email, :tel, :sexe, :photo, :classe_id, :statut, :inscrit_par)"
+            "INSERT INTO etudiants (matricule, nom, prenom, email, tel, sexe, photo, classe_id, parent_nom, parent_tel, parent_email, statut, inscrit_par)
+            VALUES (:matricule, :nom, :prenom, :email, :tel, :sexe, :photo, :classe_id, :parent_nom, :parent_tel, :parent_email, :statut, :inscrit_par)"
         );
         $req->execute(array_merge($d, ["statut" => $statut, "inscrit_par" => $inscritPar]));
         return (int) $this->pdo->lastInsertId();
@@ -84,7 +84,8 @@ class EtudiantModel
             "UPDATE etudiants
             SET matricule = :matricule, nom = :nom, prenom = :prenom,
                 email = :email, tel = :tel, sexe = :sexe,
-                photo = :photo, classe_id = :classe_id
+                photo = :photo, classe_id = :classe_id,
+                parent_nom = :parent_nom, parent_tel = :parent_tel, parent_email = :parent_email
             WHERE id = :id"
         );
         $req->execute(array_merge($d, ["id" => $id]));
@@ -118,13 +119,22 @@ class EtudiantModel
     {
         $req = $this->pdo->prepare(
             "SELECT e.id, e.matricule, e.nom, e.prenom, e.sexe, e.photo, e.classe_id, e.inscrit_le,
-                    c.nom AS classe
+                    e.tel, e.parent_nom, e.parent_tel, e.parent_email,
+                    c.nom AS classe, c.cycle, c.filiere, c.frais_inscription, c.frais_mensuel, c.nb_mensualites
              FROM etudiants e
              LEFT JOIN classes c ON c.id = e.classe_id
              WHERE e.id = :id"
         );
         $req->execute(["id" => $id]);
         return $req->fetch() ?: null;
+    }
+
+    /** Total payé par l'étudiant (entrées de caisse rattachées à lui), en FCFA. */
+    public function totalPaye(int $id): int
+    {
+        $req = $this->pdo->prepare("SELECT COALESCE(SUM(montant), 0) FROM mouvements WHERE etudiant_id = :id AND type = 'entree'");
+        $req->execute(["id" => $id]);
+        return (int) $req->fetchColumn();
     }
 
     /* ---------- Validation des inscriptions par le directeur ---------- */

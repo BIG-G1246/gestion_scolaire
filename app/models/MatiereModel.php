@@ -66,4 +66,28 @@ class MatiereModel
         $requete->execute(['id' => $id]);
         return $requete->rowCount() > 0;
     }
+
+    /* ---------- Programme d'une classe (version 5) ---------- */
+
+    /** Matières d'une classe avec coefficient (crédits à l'université), heures et semestre. */
+    public function programmeClasse(int $classe_id): array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT p.id, p.matiere_id, m.nom, p.coefficient, p.heures, p.semestre
+             FROM programme p JOIN matieres m ON m.id = p.matiere_id
+             WHERE p.classe_id = :id
+             ORDER BY p.semestre, p.coefficient DESC, m.nom"
+        );
+        $req->execute(["id" => $classe_id]);
+        return $req->fetchAll();
+    }
+
+    /** Change le coefficient et les heures d'une matière dans UNE classe. */
+    public function modifierProgramme(int $id, int $classe_id, int $coefficient, int $heures): void
+    {
+        $req = $this->pdo->prepare(
+            "UPDATE programme SET coefficient = :coef, heures = :heures WHERE id = :id AND classe_id = :classe_id"
+        );
+        $req->execute(["coef" => $coefficient, "heures" => $heures, "id" => $id, "classe_id" => $classe_id]);
+    }
 }

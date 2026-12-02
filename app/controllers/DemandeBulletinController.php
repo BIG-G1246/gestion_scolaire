@@ -45,10 +45,11 @@ class DemandeBulletinController
         }
 
         $t = (int) $demande["trimestre"];
+        $periode = mb_strtolower(libelle_periode($demande["cycle"], $t, $demande["classe"]));   // "trimestre 2" ou "semestre 3"
         if ($decision === "valider") {
             $this->demandes->traiter($id, "validee", null, $_SESSION["utilisateur"]);
             $this->notifications->pourEtudiant((int) $demande["etudiant_id"],
-                "✅ Votre demande de bulletin du trimestre " . $t . " est validée : vous pouvez le consulter et l'imprimer.",
+                "✅ Votre demande de bulletin du " . $periode . " est validée : vous pouvez le consulter et l'imprimer.",
                 "action=mon_bulletin&t=" . $t);
             journaliser("Bulletin T" . $t . " accordé : " . $demande["matricule"]);
             flash("Demande validée : l'étudiant peut voir son bulletin.");
@@ -56,7 +57,7 @@ class DemandeBulletinController
             $motif = $motif !== "" ? $motif : "Frais de scolarité du mois non réglés.";
             $this->demandes->traiter($id, "declinee", $motif, $_SESSION["utilisateur"]);
             $this->notifications->pourEtudiant((int) $demande["etudiant_id"],
-                "❌ Votre demande de bulletin du trimestre " . $t . " est déclinée. Motif : " . $motif,
+                "❌ Votre demande de bulletin du " . $periode . " est déclinée. Motif : " . $motif,
                 "action=mon_bulletin");
             journaliser("Bulletin T" . $t . " refusé : " . $demande["matricule"] . " (" . $motif . ")");
             flash("Demande déclinée. L'étudiant est prévenu du motif.", "warning");

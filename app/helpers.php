@@ -314,3 +314,201 @@ function texte_long(?string $texte): string
 {
     return nl2br(e($texte));
 }
+
+/* =====================================================================
+ * VERSION 5 : éditions (démo, finale, premium) et système congolais
+ * ===================================================================== */
+
+/** Édition installée : "demo", "finale" ou "premium" (réglée dans config/config.php). */
+function edition(): string
+{
+    $e = defined("EDITION") ? EDITION : "finale";
+    return in_array($e, ["demo", "finale", "premium"], true) ? $e : "finale";
+}
+
+/**
+ * La fonction $f est-elle incluse dans l'édition installée ?
+ * Démo : l'essentiel (avec filigrane et 30 étudiants au plus).
+ * Finale : + portail public des résultats, publication, programmes modifiables.
+ * Premium : + PDF direct, code de vérification, parents prévenus, statistiques avancées.
+ */
+function fonction_disponible(string $f): bool
+{
+    $par_edition = [
+        "portail"      => ["finale", "premium"],
+        "programme"    => ["finale", "premium"],
+        "pdf"          => ["premium"],
+        "verification" => ["premium"],
+        "parents"      => ["premium"],
+        "statistiques" => ["premium"],
+    ];
+    return in_array(edition(), $par_edition[$f] ?? ["demo", "finale", "premium"], true);
+}
+
+/** Nom affiché de l'édition. */
+function libelle_edition(): string
+{
+    return ["demo" => "Démo", "finale" => "Finale", "premium" => "Premium"][edition()];
+}
+
+/** Page réservée à une édition supérieure : on explique au lieu d'afficher une erreur. */
+function exiger_fonction(string $f): void
+{
+    if (!fonction_disponible($f)) {
+        http_response_code(403);
+        $titre = "Fonction non incluse";
+        $contenu = '<div class="alert alert-warning mt-3"><strong>Cette fonction n\'est pas incluse dans l\'édition '
+                 . e(libelle_edition()) . '.</strong> Elle est disponible dans l\'édition '
+                 . (in_array($f, ["pdf", "verification", "parents", "statistiques"], true) ? "Premium" : "Finale ou Premium") . '.</div>';
+        require RACINE . "/app/views/layout.php";
+        exit;
+    }
+}
+
+/** Nombre maximum d'étudiants (édition démo seulement). */
+function limite_etudiants(): ?int
+{
+    return edition() === "demo" ? 30 : null;
+}
+
+/** Collège et lycée : 3 trimestres. Université : 2 semestres. */
+function nb_periodes(?string $cycle): int
+{
+    return $cycle === "universite" ? 2 : 3;
+}
+
+/** Niveau de licence lu dans le nom de la classe : "L2 Biologie" => 2. */
+function niveau_licence(?string $classe): int
+{
+    return preg_match('/^L([1-3])\b/', (string) $classe, $m) ? (int) $m[1] : 1;
+}
+
+/**
+ * Nom d'une période. Université : "Semestre 3" pour le 1er semestre de L2 (système LMD).
+ * $court = true : "T1" ou "S3".
+ */
+function libelle_periode(?string $cycle, int $p, ?string $classe = null, bool $court = false): string
+{
+    if ($cycle === "universite") {
+        $s = (niveau_licence($classe) - 1) * 2 + $p;
+        return $court ? "S" . $s : "Semestre " . $s;
+    }
+    return $court ? "T" . $p : "Trimestre " . $p;
+}
+
+/** Liste [1 => "Trimestre 1", ...] ou [1 => "Semestre 1", 2 => "Semestre 2"]. */
+function periodes(?string $cycle, ?string $classe = null): array
+{
+    $liste = [];
+    for ($p = 1; $p <= nb_periodes($cycle); $p++) {
+        $liste[$p] = libelle_periode($cycle, $p, $classe);
+    }
+    return $liste;
+}
+
+/**
+ * Période en cours. Collège/lycée : septembre-décembre = T1, janvier-mars = T2, avril-juillet = T3.
+ * Université : octobre-février = semestre 1, mars-septembre = semestre 2.
+ */
+function periode_en_cours(?string $cycle): int
+{
+    $mois = (int) date("n");
+    if ($cycle === "universite") {
+        return ($mois >= 10 || $mois <= 2) ? 1 : 2;
+    }
+    return $mois >= 9 ? 1 : ($mois <= 3 ? 2 : 3);
+}
+
+/** Période demandée dans l'URL (?t=2), sinon la période en cours. */
+function periode_demandee(?string $cycle): int
+{
+    $t = (int) ($_GET["t"] ?? 0);
+    return ($t >= 1 && $t <= nb_periodes($cycle)) ? $t : periode_en_cours($cycle);
+}
+
+/** Mot utilisé pour les examens : "Composition" (collège, lycée) ou "Session d'examens" (université). */
+function libelle_examen(?string $cycle, ?string $session = null): string
+{
+    if ($cycle !== "universite") {
+        return "Composition";
+    }
+    return $session === "rattrapage" ? "Session de rattrapage" : "Session normale";
+}
+
+/** Appréciation d'une note sur 20, comme sur les bulletins congolais. */
+function appreciation(?float $note): string
+{
+    if ($note === null) return "";
+    return match (true) {
+        $note >= 18 => "Excellent",
+        $note >= 16 => "Très bien",
+        $note >= 14 => "Bien",
+        $note >= 12 => "Assez bien",
+        $note >= 10 => "Passable",
+        $note >= 8  => "Insuffisant",
+        default     => "Faible",
+    };
+}
+
+/**
+ * Décision du conseil de classe (collège, lycée) d'après la moyenne de la période.
+ */
+function decision_conseil(?float $moyenne): array
+{
+    if ($moyenne === null) return ["texte" => "—", "couleur" => "secondary"];
+    return match (true) {
+        $moyenne >= 16 => ["texte" => "Tableau d'honneur avec félicitations", "couleur" => "success"],
+        $moyenne >= 14 => ["texte" => "Tableau d'honneur", "couleur" => "success"],
+        $moyenne >= 12 => ["texte" => "Encouragements", "couleur" => "primary"],
+        $moyenne >= 10 => ["texte" => "Travail passable, peut mieux faire", "couleur" => "warning"],
+        $moyenne >= 8  => ["texte" => "Avertissement travail", "couleur" => "danger"],
+        default        => ["texte" => "Blâme travail", "couleur" => "danger"],
+    };
+}
+
+/** Année scolaire en cours : "2026-2027". */
+function annee_scolaire(): string
+{
+    $a = (int) date("Y");
+    return date("n") >= 9 ? $a . "-" . ($a + 1) : ($a - 1) . "-" . $a;
+}
+
+/**
+ * Frais dus à ce jour pour une classe : inscription + mensualités échues.
+ * Les mensualités commencent en octobre (1re) ; on compte celles dont le mois est commencé.
+ */
+function frais_dus(array $classe): int
+{
+    $mois = (int) date("n");
+    $ecoules = $mois >= 10 ? $mois - 9 : ($mois <= 7 ? $mois + 3 : 10);   // octobre = 1 ... juillet = 10
+    $ecoules = min($ecoules, (int) ($classe["nb_mensualites"] ?? 9));
+    if ($mois === 9) $ecoules = 0;   // septembre : seulement l'inscription
+    return (int) ($classe["frais_inscription"] ?? 0) + $ecoules * (int) ($classe["frais_mensuel"] ?? 0);
+}
+
+/** Total de l'année : inscription + toutes les mensualités. */
+function frais_annuels(array $classe): int
+{
+    return (int) ($classe["frais_inscription"] ?? 0) + (int) ($classe["nb_mensualites"] ?? 9) * (int) ($classe["frais_mensuel"] ?? 0);
+}
+
+/**
+ * Code de vérification d'un bulletin (Premium) : 10 caractères calculés à partir du matricule,
+ * de la période et de la moyenne avec une clé secrète. Le portail public recalcule le code :
+ * un bulletin falsifié (moyenne changée) ne donne plus le même code.
+ */
+function code_verification(string $matricule, int $periode, ?float $moyenne): string
+{
+    $secret = defined("CLE_SECRETE") ? CLE_SECRETE : "gestion-scolaire";
+    $brut = hash_hmac("sha256", $matricule . "|" . $periode . "|" . number_format((float) $moyenne, 2, ".", ""), $secret);
+    return strtoupper(substr($brut, 0, 5) . "-" . substr($brut, 5, 5));
+}
+
+/** Lien WhatsApp (wa.me) avec un message prérempli. Numéro congolais : on ajoute l'indicatif 242. */
+function lien_whatsapp(?string $tel, string $message): ?string
+{
+    $chiffres = preg_replace('/\D/', "", (string) $tel);
+    if ($chiffres === "") return null;
+    if (!str_starts_with($chiffres, "242")) $chiffres = "242" . $chiffres;
+    return "https://wa.me/" . $chiffres . "?text=" . rawurlencode($message);
+}

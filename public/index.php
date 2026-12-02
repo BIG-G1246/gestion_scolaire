@@ -1,5 +1,5 @@
 <?php
-ini_set("display_errors", "1");
+ini_set("display_errors", "0");   // en production on n'affiche pas les erreurs (page 500 à la place)
 error_reporting(E_ALL);
 
 session_name("GESTION_SCOLAIRE");
@@ -26,6 +26,7 @@ require RACINE . "/app/models/AdminModel.php";
 require RACINE . "/app/models/RapportModel.php";
 require RACINE . "/app/models/DemandeBulletinModel.php";
 require RACINE . "/app/models/NotificationModel.php";
+require RACINE . "/app/models/PublicationModel.php";
 
 // Contrôleurs
 require RACINE . "/app/controllers/EtudiantController.php";
@@ -40,6 +41,16 @@ require RACINE . "/app/controllers/ValidationController.php";
 require RACINE . "/app/controllers/RapportController.php";
 require RACINE . "/app/controllers/DemandeBulletinController.php";
 require RACINE . "/app/controllers/NotificationController.php";
+require RACINE . "/app/controllers/ResultatController.php";
+require RACINE . "/app/controllers/StatistiqueController.php";
+
+// Page 500 : une erreur imprévue (base arrêtée, bug) affiche une page propre au lieu du message technique.
+// Le détail est écrit dans le journal d'erreurs de PHP (C:\xampp\php\logs\php_error_log).
+set_exception_handler(function (Throwable $ex): void {
+    error_log("[gestion_scolaire] " . $ex->getMessage() . " dans " . $ex->getFile() . ":" . $ex->getLine());
+    http_response_code(500);
+    require RACINE . "/app/views/500.php";
+});
 
 verifier_expiration();
 
@@ -142,6 +153,9 @@ switch ($action) {
     case "classe_enregistrer":
         (new AdminController($pdo))->classeEnregistrer();
         break;
+    case "programme_enregistrer":
+        (new AdminController($pdo))->programmeEnregistrer();
+        break;
     case "classe_supprimer":
         (new AdminController($pdo))->classeSupprimer();
         break;
@@ -209,6 +223,19 @@ switch ($action) {
         break;
     case "demande_traiter":
         (new DemandeBulletinController($pdo))->traiter();
+        break;
+
+    // Portail public des résultats (sans connexion) et publication (directeur)
+    case "resultats":
+        (new ResultatController($pdo))->portail();
+        break;
+    case "publication":
+        (new ResultatController($pdo))->publication();
+        break;
+
+    // Statistiques avancées (Premium, directeur)
+    case "statistiques":
+        (new StatistiqueController($pdo))->index();
         break;
 
     // Notifications (tous les rôles)

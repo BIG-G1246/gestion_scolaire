@@ -11,26 +11,30 @@ class PlanningModel
         $this->pdo = $pdo;
     }
 
-    /** Cours d'une classe, triés par jour puis par heure. */
-    public function coursClasse(int $classe_id): array
+    /**
+     * Cours d'une classe, triés par jour puis par heure.
+     * $periode : semestre voulu (université). Les cours sans semestre (collège, lycée) sont toujours inclus.
+     */
+    public function coursClasse(int $classe_id, ?int $periode = null): array
     {
         $req = $this->pdo->prepare(
-            "SELECT co.id, co.jour, co.heure_debut, co.heure_fin, co.salle, co.enseignant,
-                    m.nom AS matiere, m.coefficient
+            "SELECT co.id, co.jour, co.periode, co.heure_debut, co.heure_fin, co.salle, co.enseignant,
+                    m.nom AS matiere, COALESCE(p.coefficient, m.coefficient) AS coefficient
              FROM cours co
              JOIN matieres m ON m.id = co.matiere_id
-             WHERE co.classe_id = :classe_id
+             LEFT JOIN programme p ON p.classe_id = co.classe_id AND p.matiere_id = co.matiere_id
+             WHERE co.classe_id = :classe_id AND (co.periode IS NULL OR :periode IS NULL OR co.periode = :periode2)
              ORDER BY co.jour, co.heure_debut"
         );
-        $req->execute(["classe_id" => $classe_id]);
+        $req->execute(["classe_id" => $classe_id, "periode" => $periode, "periode2" => $periode]);
         return $req->fetchAll();
     }
 
     /** Cours d'une classe pour un jour donné (1 = lundi). */
-    public function coursDuJour(int $classe_id, int $jour): array
+    public function coursDuJour(int $classe_id, int $jour, ?int $periode = null): array
     {
         return array_values(array_filter(
-            $this->coursClasse($classe_id),
+            $this->coursClasse($classe_id, $periode),
             fn(array $c) => (int) $c["jour"] === $jour
         ));
     }
@@ -38,8 +42,8 @@ class PlanningModel
     public function ajouterCours(array $d): void
     {
         $req = $this->pdo->prepare(
-            "INSERT INTO cours (classe_id, matiere_id, jour, heure_debut, heure_fin, salle, enseignant)
-             VALUES (:classe_id, :matiere_id, :jour, :heure_debut, :heure_fin, :salle, :enseignant)"
+            "INSERT INTO cours (classe_id, periode, matiere_id, jour, heure_debut, heure_fin, salle, enseignant)
+             VALUES (:classe_id, :periode, :matiere_id, :jour, :heure_debut, :heure_fin, :salle, :enseignant)"
         );
         $req->execute($d);
     }
@@ -57,8 +61,8 @@ class PlanningModel
      */
     public function compositions(?int $classe_id = null, bool $a_venir = false, int $limite = 200): array
     {
-        $sql = "SELECT cp.id, cp.trimestre, cp.date_compo, cp.heure_debut, cp.heure_fin, cp.salle,
-                       m.nom AS matiere, c.nom AS classe
+        $sql = "SELECT cp.id, cp.trimestre, cp.session, cp.date_compo, cp.heure_debut, cp.heure_fin, cp.salle,
+                       m.nom AS matiere, c.nom AS classe, c.cycle
                 FROM compositions cp
                 JOIN matieres m ON m.id = cp.matiere_id
                 JOIN classes c ON c.id = cp.classe_id
@@ -81,8 +85,8 @@ class PlanningModel
     public function ajouterComposition(array $d): void
     {
         $req = $this->pdo->prepare(
-            "INSERT INTO compositions (classe_id, matiere_id, trimestre, date_compo, heure_debut, heure_fin, salle)
-             VALUES (:classe_id, :matiere_id, :trimestre, :date_compo, :heure_debut, :heure_fin, :salle)"
+            "INSERT INTO compositions (classe_id, matiere_id, trimestre, session, date_compo, heure_debut, heure_fin, salle)
+             VALUES (:classe_id, :matiere_id, :trimestre, :session, :date_compo, :heure_debut, :heure_fin, :salle)"
         );
         $req->execute($d);
     }

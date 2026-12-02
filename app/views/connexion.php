@@ -54,6 +54,9 @@
                 </button>
             </form>
 
+            <?php if (fonction_disponible("portail")): ?>
+                <a href="<?= BASE_URL ?>/index.php?action=resultats" class="btn btn-outline-secondary w-100 mt-3">📢 Consulter les résultats (parents)</a>
+            <?php endif; ?>
         </div>
     </main>
 

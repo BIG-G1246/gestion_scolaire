@@ -23,7 +23,19 @@ class PlanningController
         $matieres = $this->matieres->tous();
         $classe_id = (int) ($_GET["classe"] ?? ($saisie["classe_id"] ?? ($classes[0]["id"] ?? 0)));
         $classe   = $this->classes->parId($classe_id);
-        $cours    = $classe ? $this->planning->coursClasse($classe_id) : [];
+        // Université : un emploi du temps par semestre (?s=1 ou 2). Collège/lycée : toute l'année.
+        $semestre = null;
+        if ($classe && $classe["cycle"] === "universite") {
+            $s = (int) ($_GET["s"] ?? ($saisie["periode"] ?? 0));
+            $semestre = in_array($s, [1, 2], true) ? $s : periode_en_cours("universite");
+        }
+        $cours    = $classe ? $this->planning->coursClasse($classe_id, $semestre) : [];
+        // Si la classe a un programme, on ne propose que ses matières (sinon : toutes).
+        $programme = $classe ? $this->matieres->programmeClasse($classe_id) : [];
+        if (!empty($programme)) {
+            $matieres = array_map(fn($p) => ["id" => $p["matiere_id"], "nom" => $p["nom"]],
+                array_filter($programme, fn($p) => $semestre === null || (int) $p["semestre"] === $semestre));
+        }
         $titre    = "Emploi du temps";
         require RACINE . "/app/views/planning/emploi_du_temps.php";
     }
@@ -45,6 +57,7 @@ class PlanningController
             "heure_fin"   => post("heure_fin"),
             "salle"       => post("salle") !== "" ? mb_substr(post("salle"), 0, 30) : null,
             "enseignant"  => post("enseignant") !== "" ? mb_substr(post("enseignant"), 0, 80) : null,
+            "periode"     => in_array((int) post("periode"), [1, 2], true) ? (int) post("periode") : null,
         ];
         $erreurs = $this->verifierCommun($d);
         if (!isset(jours()[$d["jour"]])) {
@@ -83,7 +96,9 @@ class PlanningController
         exiger_connexion();
         $classes      = $this->classes->tous();
         $matieres     = $this->matieres->tous();
-        $compositions = $this->planning->compositions();
+        // Filtre par classe (?classe=) : il y a des centaines d'épreuves dans l'année.
+        $filtre       = (int) ($_GET["classe"] ?? 0);
+        $compositions = $this->planning->compositions($filtre > 0 ? $filtre : null, $filtre === 0, 300);
         $titre        = "Compositions";
         require RACINE . "/app/views/planning/compositions.php";
     }
@@ -101,14 +116,22 @@ class PlanningController
             "classe_id"   => (int) post("classe_id"),
             "matiere_id"  => (int) post("matiere_id"),
             "trimestre"   => (int) post("trimestre"),
+            "session"     => in_array(post("session"), ["normale", "rattrapage"], true) ? post("session") : null,
             "date_compo"  => post("date_compo"),
             "heure_debut" => post("heure_debut"),
             "heure_fin"   => post("heure_fin"),
             "salle"       => post("salle") !== "" ? mb_substr(post("salle"), 0, 30) : null,
         ];
         $erreurs = $this->verifierCommun($d);
-        if ($d["trimestre"] < 1 || $d["trimestre"] > 3) {
-            $erreurs[] = "Le trimestre doit être 1, 2 ou 3.";
+        $classe = $this->classes->parId($d["classe_id"]);
+        $cycle  = $classe["cycle"] ?? null;
+        if ($d["trimestre"] < 1 || $d["trimestre"] > nb_periodes($cycle)) {
+            $erreurs[] = $cycle === "universite" ? "À l'université, choisissez le semestre 1 ou 2." : "Le trimestre doit être 1, 2 ou 3.";
+        }
+        if ($cycle === "universite") {
+            $d["session"] ??= "normale";   // université : session normale ou de rattrapage
+        } else {
+            $d["session"] = null;          // collège, lycée : composition
         }
         $date = DateTime::createFromFormat("Y-m-d", $d["date_compo"]);
         if (!$date || $date->format("Y-m-d") !== $d["date_compo"]) {

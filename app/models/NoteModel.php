@@ -12,15 +12,29 @@ class NoteModel
     }
 
     /**
-     * Toutes les matières, avec la note de l'étudiant (valeur = NULL si pas encore de note).
+     * Les matières de la classe pour une période, avec la note de l'étudiant (NULL si pas de note).
+     * Version 5 : les matières et coefficients viennent du PROGRAMME de la classe
+     * (ex. Mathématiques coef 5 en Terminale C, coef 2 en Terminale A). À l'université,
+     * on ne garde que les UE du semestre demandé, et le coefficient = les crédits.
+     * Une classe sans programme (créée à la main) affiche toutes les matières, coefficient par défaut.
      * LEFT JOIN : une matière sans note apparaît quand même dans la grille.
-     * La condition sur l'étudiant est dans le ON (pas dans le WHERE), sinon les matières
-     * sans note disparaîtraient.
      */
-    public function grille(int $etudiant_id, int $trimestre): array
+    public function grille(int $etudiant_id, int $trimestre, ?int $classe_id = null): array
     {
+        if ($classe_id !== null && $this->aUnProgramme($classe_id)) {
+            $req = $this->pdo->prepare(
+                "SELECT m.id AS matiere_id, m.nom AS matiere, p.coefficient, p.heures, p.semestre, n.valeur, n.rattrapage
+                 FROM programme p
+                 JOIN matieres m ON m.id = p.matiere_id
+                 LEFT JOIN notes n ON n.matiere_id = m.id AND n.etudiant_id = :etudiant_id AND n.trimestre = :trimestre
+                 WHERE p.classe_id = :classe_id AND (p.semestre IS NULL OR p.semestre = :semestre)
+                 ORDER BY p.coefficient DESC, m.nom"
+            );
+            $req->execute(["etudiant_id" => $etudiant_id, "trimestre" => $trimestre, "classe_id" => $classe_id, "semestre" => $trimestre]);
+            return $req->fetchAll();
+        }
         $req = $this->pdo->prepare(
-            "SELECT m.id AS matiere_id, m.nom AS matiere, m.coefficient, n.valeur
+            "SELECT m.id AS matiere_id, m.nom AS matiere, m.coefficient, NULL AS heures, NULL AS semestre, n.valeur, n.rattrapage
              FROM matieres m
              LEFT JOIN notes n ON n.matiere_id = m.id AND n.etudiant_id = :etudiant_id
                                  AND n.trimestre = :trimestre
@@ -30,22 +44,36 @@ class NoteModel
         return $req->fetchAll();
     }
 
+    /** La classe a-t-elle un programme (table programme) ? Résultat gardé en mémoire. */
+    public function aUnProgramme(int $classe_id): bool
+    {
+        static $cache = [];
+        if (!isset($cache[$classe_id])) {
+            $req = $this->pdo->prepare("SELECT COUNT(*) FROM programme WHERE classe_id = :id");
+            $req->execute(["id" => $classe_id]);
+            $cache[$classe_id] = (int) $req->fetchColumn() > 0;
+        }
+        return $cache[$classe_id];
+    }
+
     /**
      * Ajoute la note, ou la remplace si elle existe déjà.
      * La contrainte UNIQUE (etudiant_id, matiere_id, trimestre) déclenche le ON DUPLICATE KEY UPDATE.
+     * $rattrapage : note de la session de rattrapage (université), ou null.
      */
-    public function enregistrer(int $etudiant_id, int $matiere_id, int $trimestre, float $valeur): void
+    public function enregistrer(int $etudiant_id, int $matiere_id, int $trimestre, float $valeur, ?float $rattrapage = null): void
     {
         $req = $this->pdo->prepare(
-            "INSERT INTO notes (etudiant_id, matiere_id, trimestre, valeur)
-             VALUES (:etudiant_id, :matiere_id, :trimestre, :valeur)
-             ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)"
+            "INSERT INTO notes (etudiant_id, matiere_id, trimestre, valeur, rattrapage)
+             VALUES (:etudiant_id, :matiere_id, :trimestre, :valeur, :rattrapage)
+             ON DUPLICATE KEY UPDATE valeur = VALUES(valeur), rattrapage = VALUES(rattrapage)"
         );
         $req->execute([
             "etudiant_id" => $etudiant_id,
             "matiere_id"  => $matiere_id,
             "trimestre"   => $trimestre,
             "valeur"      => $valeur,
+            "rattrapage"  => $rattrapage,
         ]);
     }
 
@@ -61,15 +89,15 @@ class NoteModel
 
     /**
      * Moyenne pondérée d'un étudiant : somme(note x coef) / somme(coef des matières notées).
+     * La vue v_notes (voir sql/migration_v5_congo.sql) donne le bon coefficient et la note retenue.
      * Renvoie null si l'étudiant n'a aucune note.
      */
     public function moyenne(int $etudiant_id, int $trimestre): ?float
     {
         $req = $this->pdo->prepare(
-            "SELECT ROUND(SUM(n.valeur * m.coefficient) / SUM(m.coefficient), 2) AS moyenne
-             FROM notes n
-             JOIN matieres m ON m.id = n.matiere_id
-             WHERE n.etudiant_id = :etudiant_id AND n.trimestre = :trimestre"
+            "SELECT ROUND(SUM(v.note * v.coefficient) / SUM(v.coefficient), 2) AS moyenne
+             FROM v_notes v
+             WHERE v.etudiant_id = :etudiant_id AND v.trimestre = :trimestre"
         );
         $req->execute(["etudiant_id" => $etudiant_id, "trimestre" => $trimestre]);
         $moyenne = $req->fetchColumn();
@@ -83,13 +111,12 @@ class NoteModel
     public function moyennesClasse(int $classe_id, int $trimestre): array
     {
         $req = $this->pdo->prepare(
-            "SELECT e.id,
-                    ROUND(SUM(n.valeur * m.coefficient) / SUM(m.coefficient), 2) AS moyenne
-             FROM etudiants e
-             JOIN notes n ON n.etudiant_id = e.id AND n.trimestre = :trimestre
-             JOIN matieres m ON m.id = n.matiere_id
-             WHERE e.classe_id = :classe_id
-             GROUP BY e.id
+            "SELECT v.etudiant_id AS id,
+                    ROUND(SUM(v.note * v.coefficient) / SUM(v.coefficient), 2) AS moyenne
+             FROM v_notes v
+             JOIN etudiants e ON e.id = v.etudiant_id AND e.statut = 'valide'
+             WHERE v.classe_id = :classe_id AND v.trimestre = :trimestre
+             GROUP BY v.etudiant_id
              ORDER BY moyenne DESC"
         );
         $req->execute(["classe_id" => $classe_id, "trimestre" => $trimestre]);
@@ -117,3 +144,4 @@ class NoteModel
         return ["rang" => $rang, "effectif" => count($classement), "moyenne" => $moyenne];
     }
 }
+

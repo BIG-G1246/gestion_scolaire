@@ -52,6 +52,23 @@
                         </div>
                     </div>
 
+                    <!-- Parent ou tuteur : sert à le prévenir des bulletins (édition Premium) -->
+                    <fieldset class="row g-3 mb-3">
+                        <legend class="h6 mb-0">👨‍👩‍👧 Parent ou tuteur</legend>
+                        <div class="col-12 col-md-4">
+                            <label for="parent_nom" class="form-label">Nom du parent</label>
+                            <input type="text" name="parent_nom" id="parent_nom" class="form-control" maxlength="100" value="<?= e($valeurs["parent_nom"] ?? "") ?>">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label for="parent_tel" class="form-label">Téléphone (WhatsApp)</label>
+                            <input type="text" name="parent_tel" id="parent_tel" class="form-control" maxlength="30" placeholder="06 123 45 67" value="<?= e($valeurs["parent_tel"] ?? "") ?>">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label for="parent_email" class="form-label">E-mail du parent</label>
+                            <input type="email" name="parent_email" id="parent_email" class="form-control" maxlength="120" value="<?= e($valeurs["parent_email"] ?? "") ?>">
+                        </div>
+                    </fieldset>
+
                     <div class="row g-3 mb-4">
                         <div class="col-12 col-md-6">
                             <span class="form-label d-block">Sexe</span>
