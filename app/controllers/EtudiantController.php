@@ -31,6 +31,7 @@ class EtudiantController
         $valeurs = array_merge([
             "matricule" => "", "nom" => "", "prenom" => "",
             "email" => "", "tel" => "", "sexe" => "", "photo" => "", "classe_id" => "",
+            "parent_nom" => "", "parent_tel" => "", "parent_email" => "",
         ], $valeurs);
         require RACINE . "/app/views/etudiants/formulaire.php";
     }
@@ -80,6 +81,9 @@ class EtudiantController
         $tel       = post("tel");
         $sexe      = post("sexe");
         $classeId  = (int) post("classe_id");
+        $parentNom = post("parent_nom");
+        $parentTel = post("parent_tel");
+        $parentEmail = post("parent_email");
 
         $erreurs = [];
         if (!preg_match('/^[A-Z0-9]{3,20}$/', $matricule)) {
@@ -96,6 +100,17 @@ class EtudiantController
         }
         if (mb_strlen($tel) > 30) {
             $erreurs[] = "Le téléphone est trop long (30 caractères au maximum).";
+        }
+        if (mb_strlen($parentNom) > 100 || mb_strlen($parentTel) > 30) {
+            $erreurs[] = "Le nom ou le téléphone du parent est trop long.";
+        }
+        if ($parentEmail !== "" && (!filter_var($parentEmail, FILTER_VALIDATE_EMAIL) || mb_strlen($parentEmail) > 120)) {
+            $erreurs[] = "L'adresse e-mail du parent est invalide.";
+        }
+        // Édition démo : 30 étudiants au plus (pour une nouvelle inscription seulement)
+        $limite = limite_etudiants();
+        if ($id === 0 && $limite !== null && count($this->modele->tous()) >= $limite) {
+            $erreurs[] = "Édition démo : " . $limite . " étudiants au maximum. Passez à l'édition Finale ou Premium.";
         }
         if ($sexe !== "" && !in_array($sexe, ["Masculin", "Feminin"], true)) {
             $erreurs[] = "Le sexe choisi est invalide.";
@@ -128,6 +143,9 @@ class EtudiantController
             "sexe"      => $sexe !== "" ? $sexe : null,
             "photo"     => $photo,
             "classe_id" => $classeId > 0 ? $classeId : null,
+            "parent_nom"   => $parentNom !== "" ? $parentNom : null,
+            "parent_tel"   => $parentTel !== "" ? $parentTel : null,
+            "parent_email" => $parentEmail !== "" ? $parentEmail : null,
         ];
 
         if (!empty($erreurs)) {

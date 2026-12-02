@@ -8,9 +8,11 @@ class AdminController
 {
     private AdminModel $admin;
     private EtudiantModel $etudiants;
+    private PDO $pdo;
 
     public function __construct(PDO $pdo)
     {
+        $this->pdo       = $pdo;
         $this->admin     = new AdminModel($pdo);
         $this->etudiants = new EtudiantModel($pdo);
     }
@@ -201,6 +203,8 @@ class AdminController
         $etudiants = $this->etudiants->parClasse((int) $classe["id"]);
         $filles  = count(array_filter($etudiants, fn($e) => $e["sexe"] === "Feminin"));
         $garcons = count(array_filter($etudiants, fn($e) => $e["sexe"] === "Masculin"));
+        // Version 5 : programme de la classe (matières, coefficients, heures) et frais de scolarité
+        $programme = (new MatiereModel($this->pdo))->programmeClasse((int) $classe["id"]);
         $titre = "Classe " . $classe["nom"];
         require RACINE . "/app/views/admin/classe.php";
     }
@@ -250,5 +254,44 @@ class AdminController
             flash("Classe supprimée. Ses étudiants sont maintenant « non affectés ».");
         }
         rediriger("classes");
+    }
+
+    /**
+     * action=programme_enregistrer (POST, directeur, éditions Finale et Premium) :
+     * modifie les coefficients et les heures du programme d'une classe, et ses frais de scolarité.
+     */
+    public function programmeEnregistrer(): void
+    {
+        exiger_admin();
+        exiger_fonction("programme");
+        if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+            rediriger("classes");
+        }
+        csrf_verifier();
+        $classe_id = (int) post("classe_id");
+        $classe = $this->admin->classeParId($classe_id);
+        if (!$classe) {
+            rediriger("classes");
+        }
+
+        $matieres = new MatiereModel($this->pdo);
+        $coefs  = is_array($_POST["coef"] ?? null) ? $_POST["coef"] : [];
+        $heures = is_array($_POST["heures"] ?? null) ? $_POST["heures"] : [];
+        foreach ($matieres->programmeClasse($classe_id) as $p) {
+            $c = filter_var($coefs[$p["id"]] ?? null, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => 20]]);
+            $h = filter_var($heures[$p["id"]] ?? null, FILTER_VALIDATE_INT, ["options" => ["min_range" => 0, "max_range" => 12]]);
+            if ($c !== false && $h !== false) {
+                $matieres->modifierProgramme((int) $p["id"], $classe_id, $c, $h);
+            }
+        }
+        $ins  = filter_var(str_replace(" ", "", post("frais_inscription")), FILTER_VALIDATE_INT, ["options" => ["min_range" => 0]]);
+        $mens = filter_var(str_replace(" ", "", post("frais_mensuel")), FILTER_VALIDATE_INT, ["options" => ["min_range" => 0]]);
+        $nb   = filter_var(post("nb_mensualites"), FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => 12]]);
+        if ($ins !== false && $mens !== false && $nb !== false) {
+            $this->admin->modifierFrais($classe_id, $ins, $mens, $nb);
+        }
+        journaliser("Programme et frais modifiés : " . $classe["nom"]);
+        flash("Programme et frais de la classe enregistrés.");
+        rediriger("classe", ["id" => $classe_id]);
     }
 }

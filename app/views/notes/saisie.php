@@ -1,6 +1,10 @@
 <?php
 // app/views/notes/saisie.php
-// Variables reçues du contrôleur : $titre, $etudiant, $trimestre, $grille, $saisies, $erreurs
+// Variables reçues du contrôleur : $titre, $etudiant (avec cycle et classe), $trimestre, $grille, $saisies, $erreurs
+// Université : colonne "Rattrapage" en plus, et le coefficient s'appelle "Crédits".
+$universite = ($etudiant["cycle"] ?? null) === "universite";
+$saisies_ratt = $saisies_ratt ?? [];
+$fmt = fn($v) => $v === null ? "" : str_replace(".", ",", rtrim(rtrim((string) $v, "0"), "."));
 ob_start();
 ?>
 <div class="row justify-content-center">
@@ -13,13 +17,15 @@ ob_start();
                 </div>
 
                 <ul class="nav nav-pills mb-3">
-                    <?php for ($t = 1; $t <= 3; $t++): ?>
+                    <?php foreach (periodes($etudiant["cycle"], $etudiant["classe"]) as $t => $libelle): ?>
                         <li class="nav-item">
                             <a class="nav-link <?= $t === $trimestre ? "active" : "" ?>"
-                               href="<?= BASE_URL ?>/index.php?action=notes&amp;id=<?= (int) $etudiant["id"] ?>&amp;t=<?= $t ?>">Trimestre <?= $t ?></a>
+                               href="<?= BASE_URL ?>/index.php?action=notes&amp;id=<?= (int) $etudiant["id"] ?>&amp;t=<?= $t ?>"><?= e($libelle) ?></a>
                         </li>
-                    <?php endfor; ?>
+                    <?php endforeach; ?>
                 </ul>
+                <p class="small mb-2"><span class="badge text-bg-light border"><?= e($etudiant["classe"] ?? "Non affecté") ?></span>
+                    <?php if ($universite): ?>Unités d'enseignement (UE) du <?= e(mb_strtolower(libelle_periode("universite", $trimestre, $etudiant["classe"]))) ?>. Remplissez « Rattrapage » seulement si l'étudiant a passé la session de rattrapage : la meilleure note est retenue.<?php endif; ?></p>
 
                 <?php if (!empty($erreurs)): ?>
                     <div class="alert alert-danger">
@@ -49,8 +55,9 @@ ob_start();
                                 <thead class="table-light">
                                     <tr>
                                         <th>Matière</th>
-                                        <th class="text-center">Coef.</th>
-                                        <th style="width: 9rem;">Note / 20</th>
+                                        <th class="text-center"><?= $universite ? "Crédits" : "Coef." ?></th>
+                                        <th style="width: 9rem;"><?= $universite ? "Session normale" : "Note / 20" ?></th>
+                                        <?php if ($universite): ?><th style="width: 9rem;">Rattrapage</th><?php endif; ?>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -60,7 +67,8 @@ ob_start();
                                         // Après une erreur : la saisie de l'utilisateur. Sinon : la note de la base.
                                         $valeur = array_key_exists($mid, $saisies)
                                             ? $saisies[$mid]
-                                            : ($ligne["valeur"] === null ? "" : str_replace(".", ",", rtrim(rtrim($ligne["valeur"], "0"), ".")));
+                                            : $fmt($ligne["valeur"]);
+                                        $valeur_ratt = array_key_exists($mid, $saisies_ratt) ? $saisies_ratt[$mid] : $fmt($ligne["rattrapage"] ?? null);
                                         ?>
                                         <tr>
                                             <td><label for="note_<?= $mid ?>" class="fw-semibold"><?= e($ligne["matiere"]) ?></label></td>
@@ -72,6 +80,13 @@ ob_start();
                                                        class="form-control <?= isset($erreurs[$mid]) ? "is-invalid" : "" ?>"
                                                        placeholder="—">
                                             </td>
+                                            <?php if ($universite): ?>
+                                                <td>
+                                                    <input type="text" inputmode="decimal" maxlength="5" name="rattrapage[<?= $mid ?>]"
+                                                           value="<?= e($valeur_ratt) ?>" class="form-control" placeholder="—"
+                                                           aria-label="Rattrapage <?= e($ligne["matiere"]) ?>">
+                                                </td>
+                                            <?php endif; ?>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>

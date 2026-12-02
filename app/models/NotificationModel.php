@@ -82,7 +82,11 @@ class NotificationModel
 
         // Prochains cours : la suite d'aujourd'hui, puis le prochain jour de cours (le dimanche n'en a pas).
         $planning = new PlanningModel($this->pdo);
-        $cours = $planning->coursClasse($classe_id);
+        // Université : seulement les cours du semestre en cours
+        $cycle = $this->pdo->prepare("SELECT cycle FROM classes WHERE id = :id");
+        $cycle->execute(["id" => $classe_id]);
+        $cycle = $cycle->fetchColumn() ?: null;
+        $cours = $planning->coursClasse($classe_id, $cycle === "universite" ? periode_en_cours("universite") : null);
         $aujourdhui = (int) date("N");      // 1 = lundi ... 7 = dimanche
         $maintenant = date("H:i:s");
         $prochains = [];
@@ -117,7 +121,7 @@ class NotificationModel
             $quand = $j === 0 ? "aujourd'hui" : ($j === 1 ? "demain" : "dans " . $j . " jours (" . date_fr($cp["date_compo"]) . ")");
             $rappels[] = [
                 "icone"  => "📝",
-                "texte"  => "Composition de " . $cp["matiere"] . " " . $quand . " à " . heure_fr($cp["heure_debut"])
+                "texte"  => libelle_examen($cp["cycle"], $cp["session"]) . " : " . $cp["matiere"] . " " . $quand . " à " . heure_fr($cp["heure_debut"])
                             . ($cp["salle"] !== null ? " (" . $cp["salle"] . ")" : "") . ". Révisez bien !",
                 "lien"   => "action=mon_espace",
                 "urgent" => $j <= 2,

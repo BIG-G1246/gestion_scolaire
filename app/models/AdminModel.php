@@ -112,9 +112,9 @@ class AdminModel
     public function classesAvecEffectif(): array
     {
         return $this->pdo->query(
-            "SELECT c.id, c.nom, c.cycle, COUNT(e.id) AS effectif
+            "SELECT c.id, c.nom, c.cycle, c.filiere, c.frais_inscription, c.frais_mensuel, c.nb_mensualites, COUNT(e.id) AS effectif
              FROM classes c LEFT JOIN etudiants e ON e.classe_id = c.id AND e.statut = 'valide'
-             GROUP BY c.id, c.nom, c.cycle, c.ordre ORDER BY c.ordre, c.nom"
+             GROUP BY c.id ORDER BY c.ordre, c.nom"
         )->fetchAll();
     }
 
@@ -122,12 +122,21 @@ class AdminModel
     public function classeParId(int $id): ?array
     {
         $req = $this->pdo->prepare(
-            "SELECT c.id, c.nom, c.cycle, COUNT(e.id) AS effectif
+            "SELECT c.*, COUNT(e.id) AS effectif
              FROM classes c LEFT JOIN etudiants e ON e.classe_id = c.id AND e.statut = 'valide'
-             WHERE c.id = :id GROUP BY c.id, c.nom, c.cycle"
+             WHERE c.id = :id GROUP BY c.id"
         );
         $req->execute(["id" => $id]);
         return $req->fetch() ?: null;
+    }
+
+    /** Frais de scolarité d'une classe (FCFA). */
+    public function modifierFrais(int $id, int $inscription, int $mensuel, int $nb): void
+    {
+        $req = $this->pdo->prepare(
+            "UPDATE classes SET frais_inscription = :ins, frais_mensuel = :mens, nb_mensualites = :nb WHERE id = :id"
+        );
+        $req->execute(["ins" => $inscription, "mens" => $mensuel, "nb" => $nb, "id" => $id]);
     }
 
     /** $cycle : 'college', 'lycee', 'universite' ou null. Une nouvelle classe se range après les autres de son cycle. */

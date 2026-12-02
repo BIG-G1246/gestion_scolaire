@@ -61,12 +61,19 @@ if (est_etudiant()) {
     if (est_admin()) {
         $sections["Direction"] = [
             "demandes_bulletin" => ["📄", "Demandes de bulletin"],
+            "publication"  => ["📢", "Publier les résultats"],
+            "statistiques" => ["📈", "Statistiques avancées"],
             "matieres" => ["📚", "Matières"],
             "caisse"   => ["💰", "Caisse"],
             "journal"  => ["🕵️", "Journal d'activité"],
             "comptes"  => ["🔐", "Comptes du personnel"],
         ];
     }
+}
+// Selon l'édition, certaines entrées n'existent pas (fonction_disponible() dans helpers.php)
+foreach ($sections as $sec => $entrees) {
+    if (!fonction_disponible("portail")) unset($sections[$sec]["publication"]);
+    if (!fonction_disponible("statistiques")) unset($sections[$sec]["statistiques"]);
 }
 // Pastilles rouges du menu : nombre de notifications ou d'éléments à traiter
 $badges = compteurs();
@@ -141,7 +148,8 @@ $badges = compteurs();
         </main>
 
         <footer class="text-center text-muted py-3 border-top">
-            <small>© <?= date("Y") ?> Gestion Scolaire</small>
+            <small>© <?= date("Y") ?> Gestion Scolaire · édition <?= e(libelle_edition()) ?>
+                <?php if (fonction_disponible("portail")): ?> · <a href="<?= BASE_URL ?>/index.php?action=resultats">Résultats en ligne</a><?php endif; ?></small>
         </footer>
     </div>
 

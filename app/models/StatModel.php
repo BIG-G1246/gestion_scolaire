@@ -31,11 +31,12 @@ class StatModel
      */
     private function sqlMoyennes(): string
     {
+        // v_notes : coefficient du programme de la classe + meilleure note (normale / rattrapage)
         return "SELECT e.id, e.matricule, e.nom, e.prenom, e.sexe, e.classe_id,
-                       ROUND(SUM(n.valeur * m.coefficient) / SUM(m.coefficient), 2) AS moyenne
+                       ROUND(SUM(v.note * v.coefficient) / SUM(v.coefficient), 2) AS moyenne
                 FROM etudiants e
-                JOIN notes n ON n.etudiant_id = e.id AND n.trimestre = :trimestre
-                JOIN matieres m ON m.id = n.matiere_id
+                JOIN v_notes v ON v.etudiant_id = e.id AND v.trimestre = :trimestre
+                WHERE e.statut = 'valide'
                 GROUP BY e.id, e.matricule, e.nom, e.prenom, e.sexe, e.classe_id";
     }
 
@@ -79,14 +80,15 @@ class StatModel
     public function parMatiere(int $trimestre): array
     {
         $req = $this->pdo->prepare(
-            "SELECT m.nom, m.coefficient,
-                    ROUND(AVG(n.valeur), 2) AS moyenne,
-                    COUNT(n.id) AS nb_notes,
-                    SUM(n.valeur >= 10) AS admis
+            "SELECT m.nom, ROUND(AVG(v.coefficient)) AS coefficient,
+                    ROUND(AVG(v.note), 2) AS moyenne,
+                    COUNT(v.id) AS nb_notes,
+                    SUM(v.note >= 10) AS admis
              FROM matieres m
-             LEFT JOIN notes n ON n.matiere_id = m.id AND n.trimestre = :trimestre
-             GROUP BY m.id, m.nom, m.coefficient
-             ORDER BY moyenne DESC"
+             JOIN v_notes v ON v.matiere_id = m.id AND v.trimestre = :trimestre
+             GROUP BY m.id, m.nom
+             ORDER BY moyenne DESC
+             LIMIT 25"
         );
         $req->execute(["trimestre" => $trimestre]);
         return $req->fetchAll();
@@ -137,5 +139,69 @@ class StatModel
     public function accesEtudiants(): int
     {
         return (int) $this->pdo->query("SELECT COUNT(*) FROM etudiants WHERE mdp_hash IS NOT NULL AND statut = 'valide'")->fetchColumn();
+    }
+
+    /* ---------- Statistiques avancées (édition Premium) ---------- */
+
+    /** Nombre d'élèves par mention pour une période. */
+    public function repartitionMentions(int $trimestre): array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT SUM(t.moyenne >= 16) AS tres_bien, SUM(t.moyenne >= 14 AND t.moyenne < 16) AS bien,
+                    SUM(t.moyenne >= 12 AND t.moyenne < 14) AS assez_bien, SUM(t.moyenne >= 10 AND t.moyenne < 12) AS passable,
+                    SUM(t.moyenne < 10) AS insuffisant
+             FROM (" . $this->sqlMoyennes() . ") AS t"
+        );
+        $req->execute(["trimestre" => $trimestre]);
+        return array_map("intval", $req->fetch() ?: []);
+    }
+
+    /** Moyenne et taux de réussite par cycle et par sexe. */
+    public function parCycleEtSexe(int $trimestre): array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT c.cycle, t.sexe, ROUND(AVG(t.moyenne), 2) AS moyenne, COUNT(*) AS classes, SUM(t.moyenne >= 10) AS admis
+             FROM (" . $this->sqlMoyennes() . ") AS t JOIN classes c ON c.id = t.classe_id
+             GROUP BY c.cycle, t.sexe ORDER BY c.cycle, t.sexe"
+        );
+        $req->execute(["trimestre" => $trimestre]);
+        return $req->fetchAll();
+    }
+
+    /**
+     * Recouvrement des frais par cycle : ce que les élèves devraient avoir payé à ce jour
+     * (inscription + mensualités échues, calculé en PHP avec frais_dus()) et ce qui est encaissé.
+     */
+    public function recouvrement(): array
+    {
+        $lignes = $this->pdo->query(
+            "SELECT e.id, c.cycle, c.frais_inscription, c.frais_mensuel, c.nb_mensualites,
+                    (SELECT COALESCE(SUM(mv.montant), 0) FROM mouvements mv WHERE mv.etudiant_id = e.id AND mv.type = 'entree') AS paye
+             FROM etudiants e JOIN classes c ON c.id = e.classe_id
+             WHERE e.statut = 'valide'"
+        )->fetchAll();
+        $par_cycle = [];
+        foreach ($lignes as $l) {
+            $cy = $l["cycle"] ?? "autre";
+            $par_cycle[$cy] ??= ["attendu" => 0, "encaisse" => 0, "eleves" => 0, "en_retard" => 0];
+            $dus = frais_dus($l);
+            $par_cycle[$cy]["attendu"]  += $dus;
+            $par_cycle[$cy]["encaisse"] += min((int) $l["paye"], $dus);
+            $par_cycle[$cy]["eleves"]++;
+            if ((int) $l["paye"] < $dus) $par_cycle[$cy]["en_retard"]++;
+        }
+        return $par_cycle;
+    }
+
+    /** Entrées et sorties de caisse par mois (12 derniers mois). */
+    public function caisseParMois(): array
+    {
+        return $this->pdo->query(
+            "SELECT DATE_FORMAT(date_mvt, '%Y-%m') AS mois,
+                    SUM(CASE WHEN type = 'entree' THEN montant ELSE 0 END) AS entrees,
+                    SUM(CASE WHEN type = 'sortie' THEN montant ELSE 0 END) AS sorties
+             FROM mouvements WHERE date_mvt >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+             GROUP BY mois ORDER BY mois"
+        )->fetchAll();
     }
 }

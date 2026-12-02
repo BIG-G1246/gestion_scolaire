@@ -20,7 +20,7 @@ $max_mois = max(array_merge([1], array_column($par_mois, "nombre")));
     <ul class="nav nav-pills">
         <?php for ($t = 1; $t <= 3; $t++): ?>
             <li class="nav-item">
-                <a class="nav-link <?= $t === $trimestre ? "active" : "" ?>" href="<?= BASE_URL ?>/index.php?action=tableau_bord&amp;t=<?= $t ?>">Trimestre <?= $t ?></a>
+                <a class="nav-link <?= $t === $trimestre ? "active" : "" ?>" href="<?= BASE_URL ?>/index.php?action=tableau_bord&amp;t=<?= $t ?>" title="Trimestre <?= $t ?><?= $t <= 2 ? " (université : semestre " . $t . ")" : "" ?>">T<?= $t ?><?= $t <= 2 ? " · S" . $t : "" ?></a>
             </li>
         <?php endfor; ?>
     </ul>

@@ -2,7 +2,19 @@
 // Variables : $titre, $classes, $matieres, $compositions, $erreurs, $saisie
 ob_start();
 ?>
-<h1 class="h3 mb-3">📝 Compositions</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">📝 Compositions et sessions d'examens</h1>
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="action" value="compositions">
+        <select name="classe" class="form-select" onchange="this.form.submit()" aria-label="Filtrer par classe">
+            <option value="0">Toutes les classes (à venir)</option>
+            <?php foreach ($classes as $c): ?>
+                <option value="<?= (int) $c["id"] ?>" <?= (int) ($_GET["classe"] ?? 0) === (int) $c["id"] ? "selected" : "" ?>><?= e($c["nom"]) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </form>
+</div>
+<p class="text-muted small">Collège et lycée : compositions par trimestre. Université : sessions d'examens par semestre (session normale, puis session de rattrapage).</p>
 
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body">
@@ -27,11 +39,18 @@ ob_start();
                 </select>
             </div>
             <div class="col-4 col-md-1">
-                <label class="form-label small" for="trimestre">Trim.</label>
+                <label class="form-label small" for="trimestre">Trim./Sem.</label>
                 <select name="trimestre" id="trimestre" class="form-select">
                     <?php for ($t = 1; $t <= 3; $t++): ?>
                         <option value="<?= $t ?>" <?= (int) ($saisie["trimestre"] ?? trimestre_demande()) === $t ? "selected" : "" ?>><?= $t ?></option>
                     <?php endfor; ?>
+                </select>
+            </div>
+            <div class="col-8 col-md-2">
+                <label class="form-label small" for="session">Session (université)</label>
+                <select name="session" id="session" class="form-select">
+                    <option value="normale">Session normale</option>
+                    <option value="rattrapage" <?= ($saisie["session"] ?? "") === "rattrapage" ? "selected" : "" ?>>Rattrapage</option>
                 </select>
             </div>
             <div class="col-8 col-md-2">
@@ -60,7 +79,7 @@ ob_start();
 <div class="table-responsive">
     <table class="table table-hover align-middle bg-white shadow-sm">
         <thead class="table-light">
-            <tr><th>Date</th><th>Heure</th><th>Classe</th><th>Matière</th><th class="text-center">Trim.</th><th>Salle</th><th></th></tr>
+            <tr><th>Date</th><th>Heure</th><th>Classe</th><th>Matière / UE</th><th>Période</th><th>Salle</th><th></th></tr>
         </thead>
         <tbody>
             <?php if (empty($compositions)): ?>
@@ -73,7 +92,8 @@ ob_start();
                     <td><?= e(heure_fr($cp["heure_debut"])) ?> – <?= e(heure_fr($cp["heure_fin"])) ?></td>
                     <td><span class="badge text-bg-primary"><?= e($cp["classe"]) ?></span></td>
                     <td><?= e($cp["matiere"]) ?></td>
-                    <td class="text-center"><?= (int) $cp["trimestre"] ?></td>
+                    <td class="small"><?= e(libelle_periode($cp["cycle"], (int) $cp["trimestre"], $cp["classe"], true)) ?>
+                        <?php if ($cp["cycle"] === "universite"): ?><span class="badge <?= $cp["session"] === "rattrapage" ? "text-bg-warning" : "text-bg-info" ?>"><?= e(libelle_examen("universite", $cp["session"])) ?></span><?php endif; ?></td>
                     <td><?= e($cp["salle"] ?? "") ?></td>
                     <td class="text-end">
                         <form method="post" action="<?= BASE_URL ?>/index.php?action=composition_supprimer" class="d-inline"
