@@ -137,6 +137,17 @@ class EtudiantModel
         return (int) $req->fetchColumn();
     }
 
+    /** Paiements de l'étudiant (entrées de caisse), du plus récent au plus ancien. */
+    public function paiements(int $id): array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT montant, motif, date_mvt, cree_par FROM mouvements
+             WHERE etudiant_id = :id AND type = 'entree' ORDER BY date_mvt DESC, id DESC"
+        );
+        $req->execute(["id" => $id]);
+        return $req->fetchAll();
+    }
+
     /* ---------- Validation des inscriptions par le directeur ---------- */
 
     /**
