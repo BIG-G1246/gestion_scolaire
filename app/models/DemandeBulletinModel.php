@@ -52,7 +52,7 @@ class DemandeBulletinModel
      */
     public function liste(string $statut = "en_attente", int $limite = 100): array
     {
-        $sql = "SELECT d.id, d.trimestre, d.statut, d.motif, d.traite_par, d.traite_le, d.cree_le,
+        $sql = "SELECT d.id, d.trimestre, d.statut, d.motif, d.traite_par, d.traite_le, d.signe_le, d.cree_le,
                        e.id AS etudiant_id, e.matricule, e.nom, e.prenom, c.nom AS classe, c.cycle,
                        c.frais_inscription, c.frais_mensuel, c.nb_mensualites,
                        (SELECT COALESCE(SUM(mv.montant), 0) FROM mouvements mv
@@ -75,7 +75,7 @@ class DemandeBulletinModel
     public function parId(int $id): ?array
     {
         $req = $this->pdo->prepare(
-            "SELECT d.*, e.matricule, e.nom, e.prenom, c.nom AS classe, c.cycle
+            "SELECT d.*, e.matricule, e.nom, e.prenom, e.classe_id, c.nom AS classe, c.cycle
              FROM demandes_bulletin d JOIN etudiants e ON e.id = d.etudiant_id
              LEFT JOIN classes c ON c.id = e.classe_id
              WHERE d.id = :id"
@@ -96,5 +96,35 @@ class DemandeBulletinModel
     public function nbEnAttente(): int
     {
         return (int) $this->pdo->query("SELECT COUNT(*) FROM demandes_bulletin WHERE statut = 'en_attente'")->fetchColumn();
+    }
+
+    /**
+     * Signe une demande validée : on COPIE les images du moment (cachet, directeur, second signataire).
+     * Ainsi un bulletin déjà signé ne change pas si une signature est remplacée plus tard.
+     */
+    public function signer(int $id, string $par, array $sig): void
+    {
+        $req = $this->pdo->prepare(
+            "UPDATE demandes_bulletin SET signe_par = :par, signe_le = NOW(), sig_cachet = :cachet,
+                    sig_directeur = :dir, sig_directeur_nom = :dir_nom, sig_second = :sec, sig_second_nom = :sec_nom
+             WHERE id = :id AND statut = 'validee'"
+        );
+        $req->execute([
+            "par" => $par, "cachet" => $sig["cachet"], "dir" => $sig["directeur"], "dir_nom" => $sig["directeur_nom"],
+            "sec" => $sig["second"], "sec_nom" => $sig["second_nom"], "id" => $id,
+        ]);
+    }
+
+    /** La signature du bulletin (étudiant, période) : la dernière demande validée et signée, ou null. */
+    public function signature(int $etudiant_id, int $trimestre): ?array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT signe_par, signe_le, sig_cachet, sig_directeur, sig_directeur_nom, sig_second, sig_second_nom
+             FROM demandes_bulletin
+             WHERE etudiant_id = :id AND trimestre = :t AND statut = 'validee' AND signe_le IS NOT NULL
+             ORDER BY signe_le DESC LIMIT 1"
+        );
+        $req->execute(["id" => $etudiant_id, "t" => $trimestre]);
+        return $req->fetch() ?: null;
     }
 }

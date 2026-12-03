@@ -123,6 +123,8 @@ class NoteController
     {
         $donnees = $this->donneesBulletin($id, $trimestre);
         extract($donnees);   // crée $etudiant, $grille, $moyenne, $rang, ... à partir du tableau
+        // Cachet et signatures : seulement si le directeur a validé ET signé une demande pour cette période.
+        $signature = (new DemandeBulletinModel($this->pdo))->signature($id, $trimestre);
         $titre = "Bulletin " . libelle_periode($etudiant["cycle"], $trimestre, $etudiant["classe"], true) . " " . $etudiant["matricule"] . " " . $etudiant["nom"];
         require RACINE . "/app/views/notes/bulletin.php";
     }

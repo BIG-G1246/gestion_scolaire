@@ -6,7 +6,7 @@ $mois_fr = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet"
 ?>
 <div class="mb-3">
     <h1 class="h3 mb-0">📄 <?= e($titre) ?></h1>
-    <small class="text-muted">Validez si les frais de scolarité du mois sont payés, sinon déclinez. Les paiements viennent de la <a href="<?= BASE_URL ?>/index.php?action=caisse">caisse</a>.</small>
+    <small class="text-muted">Validez si les frais de scolarité du mois sont payés, sinon déclinez. Valider = <strong>signer</strong> : votre signature, le cachet et la signature du professeur principal / responsable pédagogique sont posés sur le bulletin (<a href="<?= BASE_URL ?>/index.php?action=signatures">✍️ Signatures et cachet</a>). Les paiements viennent de la <a href="<?= BASE_URL ?>/index.php?action=caisse">caisse</a>.</small>
 </div>
 
 <h2 class="h5 mt-4">En attente <span class="badge text-bg-warning"><?= count($en_attente) ?></span></h2>
@@ -39,7 +39,7 @@ $mois_fr = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet"
                         <input type="hidden" name="id" value="<?= (int) $d["id"] ?>">
                         <input type="text" name="motif" class="form-control form-control-sm" style="flex:1 1 180px" maxlength="255"
                                placeholder="Motif si déclinée (par défaut : frais non réglés)" aria-label="Motif">
-                        <button name="decision" value="valider" class="btn btn-sm <?= $paye ? "btn-success" : "btn-outline-success" ?>">✔ Valider</button>
+                        <button name="decision" value="valider" class="btn btn-sm <?= $paye ? "btn-success" : "btn-outline-success" ?>">✍ Valider et signer</button>
                         <button name="decision" value="decliner" class="btn btn-sm <?= $paye ? "btn-outline-danger" : "btn-danger" ?>">✖ Décliner</button>
                     </form>
                 </div>
@@ -51,7 +51,7 @@ $mois_fr = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet"
 <h2 class="h5">Dernières décisions</h2>
 <div class="table-responsive">
     <table class="table table-sm table-striped align-middle bg-white">
-        <thead><tr><th>Étudiant</th><th>Classe</th><th>Trim.</th><th>Décision</th><th>Motif</th><th>Le</th></tr></thead>
+        <thead><tr><th>Étudiant</th><th>Classe</th><th>Trim.</th><th>Décision</th><th>Motif</th><th>Le</th><th>Signature</th></tr></thead>
         <tbody>
             <?php foreach ($historique as $d): ?>
                 <tr>
@@ -61,9 +61,20 @@ $mois_fr = ["", "janvier", "février", "mars", "avril", "mai", "juin", "juillet"
                     <td><?= badge_statut($d["statut"]) ?></td>
                     <td class="small"><?= e($d["motif"] ?? "") ?></td>
                     <td class="small"><?= e(date_fr($d["traite_le"])) ?></td>
+                    <td class="small">
+                        <?php if ($d["statut"] === "validee" && $d["signe_le"] !== null): ?>
+                            <span class="text-success">✍ Signé</span>
+                        <?php elseif ($d["statut"] === "validee"): ?>
+                            <form method="post" action="<?= BASE_URL ?>/index.php?action=demande_signer">
+                                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                                <input type="hidden" name="id" value="<?= (int) $d["id"] ?>">
+                                <button class="btn btn-sm btn-outline-primary py-0">✍ Signer</button>
+                            </form>
+                        <?php else: ?>—<?php endif; ?>
+                    </td>
                 </tr>
             <?php endforeach; ?>
-            <?php if (empty($historique)): ?><tr><td colspan="6" class="text-muted">Aucune décision pour le moment.</td></tr><?php endif; ?>
+            <?php if (empty($historique)): ?><tr><td colspan="7" class="text-muted">Aucune décision pour le moment.</td></tr><?php endif; ?>
         </tbody>
     </table>
 </div>
