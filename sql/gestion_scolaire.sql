@@ -149,10 +149,29 @@ CREATE TABLE IF NOT EXISTS demandes_bulletin (
     motif VARCHAR(255) DEFAULT NULL,                   -- raison d'un refus
     traite_par VARCHAR(50) DEFAULT NULL,
     traite_le DATETIME DEFAULT NULL,
+    signe_par VARCHAR(50) DEFAULT NULL,                -- bulletin signé par la direction
+    signe_le DATETIME DEFAULT NULL,
+    sig_cachet VARCHAR(60) DEFAULT NULL,               -- copie des images au moment de la signature
+    sig_directeur VARCHAR(60) DEFAULT NULL,
+    sig_directeur_nom VARCHAR(100) DEFAULT NULL,
+    sig_second VARCHAR(60) DEFAULT NULL,
+    sig_second_nom VARCHAR(100) DEFAULT NULL,
     cree_le DATETIME DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ck_demande_trimestre CHECK (trimestre BETWEEN 1 AND 3),
     CONSTRAINT fk_demande_etudiant FOREIGN KEY (etudiant_id) REFERENCES etudiants(id) ON DELETE CASCADE,
     INDEX idx_demandes_statut (statut)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 4 bis) Cachet de l'établissement, signature du directeur, et signature du professeur
+--    principal / responsable pédagogique de chaque classe (images dans stockage/signatures/).
+CREATE TABLE IF NOT EXISTS signatures (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cle VARCHAR(30) NOT NULL UNIQUE,            -- 'cachet', 'directeur' ou 'classe_12'
+    classe_id INT DEFAULT NULL,
+    nom VARCHAR(100) DEFAULT NULL,
+    fichier VARCHAR(60) DEFAULT NULL,
+    mis_a_jour DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_signature_classe FOREIGN KEY (classe_id) REFERENCES classes(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 5) Notifications enregistrées (décisions du directeur). Les rappels de cours et de

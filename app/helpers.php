@@ -151,6 +151,47 @@ function supprimer_fichier_photo(?string $nom): void
 }
 
 /**
+ * Image de signature ou de cachet (PNG conseillé, fond transparent ; 1 Mo maximum).
+ * Rangée dans stockage/signatures/, HORS du dossier public : personne ne peut l'ouvrir
+ * par une adresse directe, l'application la sert via action=signature_image.
+ */
+function televerser_signature(?array $fichier): array
+{
+    if ($fichier === null || ($fichier["error"] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return ["nom" => null, "erreur" => null];
+    }
+    if ($fichier["error"] !== UPLOAD_ERR_OK || $fichier["size"] > 1024 * 1024) {
+        return ["nom" => null, "erreur" => "Image refusée : 1 Mo maximum."];
+    }
+    $type = mime_content_type($fichier["tmp_name"]) ?: "";
+    $extensions = ["image/jpeg" => "jpg", "image/png" => "png", "image/webp" => "webp"];
+    if (!isset($extensions[$type]) || getimagesize($fichier["tmp_name"]) === false) {
+        return ["nom" => null, "erreur" => "Seules les images PNG, JPG ou WebP sont acceptées."];
+    }
+    $dossier = RACINE . "/stockage/signatures";
+    if (!is_dir($dossier)) {
+        mkdir($dossier, 0750, true);
+    }
+    $nom = "sig_" . bin2hex(random_bytes(8)) . "." . $extensions[$type];
+    if (!move_uploaded_file($fichier["tmp_name"], $dossier . "/" . $nom)) {
+        return ["nom" => null, "erreur" => "Impossible d'enregistrer l'image sur le serveur."];
+    }
+    return ["nom" => $nom, "erreur" => null];
+}
+
+/** Adresse d'affichage d'une image de signature (null si aucune). */
+function url_signature(?string $fichier): ?string
+{
+    return $fichier !== null && $fichier !== "" ? BASE_URL . "/index.php?action=signature_image&f=" . rawurlencode($fichier) : null;
+}
+
+/** "Le professeur principal" (collège, lycée) ou "Le responsable pédagogique" (université). */
+function libelle_second_signataire(?string $cycle): string
+{
+    return $cycle === "universite" ? "Le responsable pédagogique" : "Le professeur principal";
+}
+
+/**
  * Mention à partir d'une moyenne sur 20 (null = pas encore de note).
  * Renvoie le texte et une couleur Bootstrap pour le badge.
  */

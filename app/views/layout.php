@@ -61,6 +61,7 @@ if (est_etudiant()) {
     if (est_admin()) {
         $sections["Direction"] = [
             "demandes_bulletin" => ["📄", "Demandes de bulletin"],
+            "signatures"   => ["✍️", "Signatures et cachet"],
             "publication"  => ["📢", "Publier les résultats"],
             "statistiques" => ["📈", "Statistiques avancées"],
             "matieres" => ["📚", "Matières"],

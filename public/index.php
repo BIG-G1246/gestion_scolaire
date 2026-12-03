@@ -27,6 +27,7 @@ require RACINE . "/app/models/RapportModel.php";
 require RACINE . "/app/models/DemandeBulletinModel.php";
 require RACINE . "/app/models/NotificationModel.php";
 require RACINE . "/app/models/PublicationModel.php";
+require RACINE . "/app/models/SignatureModel.php";
 
 // Contrôleurs
 require RACINE . "/app/controllers/EtudiantController.php";
@@ -43,6 +44,7 @@ require RACINE . "/app/controllers/DemandeBulletinController.php";
 require RACINE . "/app/controllers/NotificationController.php";
 require RACINE . "/app/controllers/ResultatController.php";
 require RACINE . "/app/controllers/StatistiqueController.php";
+require RACINE . "/app/controllers/SignatureController.php";
 
 // Page 500 : une erreur imprévue (base arrêtée, bug) affiche une page propre au lieu du message technique.
 // Le détail est écrit dans le journal d'erreurs de PHP (C:\xampp\php\logs\php_error_log).
@@ -226,6 +228,20 @@ switch ($action) {
         break;
     case "demande_traiter":
         (new DemandeBulletinController($pdo))->traiter();
+        break;
+    case "demande_signer":
+        (new DemandeBulletinController($pdo))->signer();
+        break;
+
+    // Signatures et cachet (directeur) ; les images sont servies aux personnes connectées
+    case "signatures":
+        (new SignatureController($pdo))->index();
+        break;
+    case "signature_enregistrer":
+        (new SignatureController($pdo))->enregistrer();
+        break;
+    case "signature_image":
+        (new SignatureController($pdo))->image();
         break;
 
     // Portail public des résultats (sans connexion) et publication (directeur)

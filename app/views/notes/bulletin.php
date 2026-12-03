@@ -22,6 +22,14 @@ ob_start();
     .bulletin .filigrane { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
         font-size: 5rem; font-weight: 800; color: rgba(220, 53, 69, .12); transform: rotate(-30deg); pointer-events: none; }
     .bulletin .entete-pays { font-size: .8rem; letter-spacing: .05em; }
+    /* Signatures : "multiply" fait disparaître le fond blanc d'une signature scannée ; le cachet chevauche la signature. */
+    .signatures .zone-sig { position: relative; height: 90px; width: 220px; max-width: 100%; }
+    .signatures .col-6:first-child .zone-sig { margin-right: auto; }
+    .signatures .img-sig { position: absolute; bottom: 0; max-height: 70px; max-width: 200px; mix-blend-mode: multiply; }
+    .signatures .col-6:first-child .img-sig { left: 0; }
+    .signatures .col-6:last-child .img-sig { right: 0; }
+    .signatures .img-cachet { position: absolute; right: 70px; top: 0; max-height: 90px; max-width: 110px;
+        opacity: .85; transform: rotate(-12deg); mix-blend-mode: multiply; }
 </style>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
@@ -168,10 +176,34 @@ ob_start();
             </div>
         </div>
 
-        <div class="row mt-4 small">
-            <div class="col-6"><?= $universite ? "Le responsable pédagogique" : "Le professeur principal" ?><br><br>…………………………</div>
-            <div class="col-6 text-end"><?= $universite ? "Le directeur des études" : "Le chef d'établissement" ?><br><br>…………………………</div>
+        <?php
+        // Signatures : images copiées au moment où le directeur a validé et signé la demande.
+        $sig_second = url_signature($signature["sig_second"] ?? null);
+        $sig_dir    = url_signature($signature["sig_directeur"] ?? null);
+        $sig_cachet = url_signature($signature["sig_cachet"] ?? null);
+        ?>
+        <div class="row mt-4 small signatures">
+            <div class="col-6">
+                <?= e(libelle_second_signataire($cycle)) ?>
+                <div class="zone-sig">
+                    <?php if ($sig_second !== null): ?><img src="<?= e($sig_second) ?>" alt="Signature" class="img-sig"><?php else: ?><br>…………………………<?php endif; ?>
+                </div>
+                <?php if (!empty($signature["sig_second_nom"])): ?><strong><?= e($signature["sig_second_nom"]) ?></strong><?php endif; ?>
+            </div>
+            <div class="col-6 text-end">
+                <?= $universite ? "Le directeur des études" : "Le chef d'établissement" ?>
+                <div class="zone-sig ms-auto">
+                    <?php if ($sig_cachet !== null): ?><img src="<?= e($sig_cachet) ?>" alt="Cachet de l'établissement" class="img-cachet"><?php endif; ?>
+                    <?php if ($sig_dir !== null): ?><img src="<?= e($sig_dir) ?>" alt="Signature du directeur" class="img-sig"><?php else: ?><br>…………………………<?php endif; ?>
+                </div>
+                <?php if (!empty($signature["sig_directeur_nom"])): ?><strong><?= e($signature["sig_directeur_nom"]) ?></strong><?php endif; ?>
+            </div>
         </div>
+        <?php if ($signature !== null): ?>
+            <p class="small text-success mt-2 mb-0">✅ Bulletin validé et signé par la direction le <?= e(date_heure_fr($signature["signe_le"])) ?>.</p>
+        <?php elseif (!est_etudiant()): ?>
+            <p class="small text-muted mt-2 mb-0 no-print">Pas encore signé : la signature et le cachet apparaissent quand le directeur valide la demande de bulletin de l'étudiant.</p>
+        <?php endif; ?>
 
         <p class="text-muted small mt-3 mb-0">
             Édité le <?= date("d/m/Y") ?>. Moyenne = somme (note × <?= $universite ? "crédits" : "coefficient" ?>) ÷ somme des <?= $universite ? "crédits" : "coefficients" ?> notés.

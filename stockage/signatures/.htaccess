@@ -1,0 +1,3 @@
+# Les images de signatures et le cachet ne sont JAMAIS servis directement :
+# l'application les affiche via index.php?action=signature_image (connexion obligatoire).
+Require all denied
