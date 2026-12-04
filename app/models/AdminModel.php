@@ -85,12 +85,13 @@ class AdminModel
 
     public function membres(): array
     {
-        return $this->pdo->query("SELECT id, login, role, cree_le FROM membres ORDER BY role, login")->fetchAll();
+        return $this->pdo->query("SELECT id, login, role, cree_le, (totp_secret IS NOT NULL) AS totp_actif FROM membres ORDER BY role, login")->fetchAll();
     }
 
     public function ajouterMembre(string $login, string $hash, string $role): void
     {
-        $req = $this->pdo->prepare("INSERT INTO membres (login, mdp_hash, role) VALUES (:login, :hash, :role)");
+        // mdp_a_changer = 1 : la personne choisira son propre mot de passe à sa première connexion.
+        $req = $this->pdo->prepare("INSERT INTO membres (login, mdp_hash, role, mdp_a_changer) VALUES (:login, :hash, :role, 1)");
         $req->execute(["login" => $login, "hash" => $hash, "role" => $role]);
     }
 

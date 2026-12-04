@@ -65,7 +65,7 @@
                 <td class="numero"><?= $i + 1 ?></td>
                 <td>
                     <?php if (!empty($etu["photo"])): ?>
-                        <img src="<?= BASE_URL ?>/uploads/<?= e($etu["photo"]) ?>"
+                        <img src="<?= e(url_photo($etu["photo"])) ?>"
                              alt="Photo de <?= e($etu["prenom"] . " " . $etu["nom"]) ?>"
                              class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
                     <?php else: ?>
@@ -92,16 +92,18 @@
                        class="btn btn-sm btn-outline-primary">Notes</a>
                     <a href="<?= BASE_URL ?>/index.php?action=bulletin&amp;id=<?= (int) $etu["id"] ?>"
                        class="btn btn-sm btn-outline-success">Bulletin</a>
+                    <?php if (est_admin()): ?>
                     <a href="<?= BASE_URL ?>/index.php?action=acces&amp;id=<?= (int) $etu["id"] ?>"
                        class="btn btn-sm <?= $etu["a_acces"] ? "btn-outline-dark" : "btn-outline-warning" ?>"
                        title="<?= $etu["a_acces"] ? "L'étudiant a un mot de passe" : "Pas encore d'accès à l'espace étudiant" ?>">🔑</a>
+                    <?php endif; ?>
                     <a href="<?= BASE_URL ?>/index.php?action=modifier&amp;id=<?= (int) $etu["id"] ?>"
                        class="btn btn-sm btn-outline-secondary">Modifier</a>
 
                     <?php if (est_admin()): ?>
                         <?php $question = "Supprimer " . $etu["prenom"] . " " . $etu["nom"] . " ? Ses notes seront aussi supprimées."; ?>
                         <form action="<?= BASE_URL ?>/index.php?action=supprimer" method="post" class="d-inline"
-                              onsubmit="return confirm(<?= e(json_encode($question)) ?>);">
+                              data-confirmer="<?= e($question) ?>">
                             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="id" value="<?= (int) $etu["id"] ?>">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
@@ -118,7 +120,7 @@
     </table>
 </div>
 
-<script>
+<script <?= nonce_attr() ?>>
 // Filtre en direct : à chaque touche, on cache les lignes qui ne contiennent pas le texte tapé.
 (function () {
     const champ = document.getElementById("recherche");

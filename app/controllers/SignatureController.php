@@ -8,9 +8,11 @@ class SignatureController
 {
     private SignatureModel $signatures;
     private ClasseModel $classes;
+    private PDO $pdo;
 
     public function __construct(PDO $pdo)
     {
+        $this->pdo        = $pdo;
         $this->signatures = new SignatureModel($pdo);
         $this->classes    = new ClasseModel($pdo);
     }
@@ -76,7 +78,10 @@ class SignatureController
         }
         $f = (string) ($_GET["f"] ?? "");
         $chemin = RACINE . "/stockage/signatures/" . $f;
-        if (!preg_match('/^sig_[a-f0-9]{16}\.(jpg|png|webp)$/', $f) || !is_file($chemin)) {
+        // Version 7 : un étudiant ne reçoit que les images apposées sur SES bulletins signés
+        // (il ne peut plus télécharger la signature ou le cachet à part, pour fabriquer un faux).
+        $refuse = est_etudiant() && !(new DemandeBulletinModel($this->pdo))->imageDeEtudiant((int) $_SESSION["etudiant_id"], $f);
+        if ($refuse || !preg_match('/^sig_[a-f0-9]{16}\.(jpg|png|webp)$/', $f) || !is_file($chemin)) {
             http_response_code(404);
             exit;
         }

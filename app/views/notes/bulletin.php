@@ -56,7 +56,7 @@ ob_start();
                 <?php endif; ?>
             <?php endif; ?>
         <?php endif; ?>
-        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+        <button type="button" class="btn btn-primary" data-imprimer>🖨️ Imprimer</button>
         <?php if (fonction_disponible("pdf")): ?>
             <button type="button" class="btn btn-success" id="btn-pdf">⬇️ Télécharger le PDF</button>
         <?php endif; ?>
@@ -218,7 +218,7 @@ ob_start();
 <?php if (fonction_disponible("pdf")): ?>
     <!-- html2pdf.js (Premium) : transforme le bloc #bulletin en vrai fichier PDF, dans le navigateur. -->
     <script src="<?= BASE_URL ?>/js/html2pdf.bundle.min.js"></script>
-    <script>
+    <script <?= nonce_attr() ?>>
         document.getElementById("btn-pdf").addEventListener("click", function () {
             html2pdf().set({
                 margin: 8,

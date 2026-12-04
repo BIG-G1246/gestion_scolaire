@@ -33,6 +33,12 @@ class EtudiantController
             "email" => "", "tel" => "", "sexe" => "", "photo" => "", "classe_id" => "",
             "parent_nom" => "", "parent_tel" => "", "parent_email" => "",
         ], $valeurs);
+        // Nouvelle inscription : on propose un matricule NON séquentiel (impossible de deviner le suivant).
+        if ($id === 0 && $valeurs["matricule"] === "" && empty($erreurs)) {
+            do {
+                $valeurs["matricule"] = matricule_suggere();
+            } while ($this->modele->matriculeExiste($valeurs["matricule"]));
+        }
         require RACINE . "/app/views/etudiants/formulaire.php";
     }
 
@@ -47,18 +53,23 @@ class EtudiantController
         global $pdo;
         $id = (int) ($_GET["id"] ?? 0);
         $fiche = $id > 0 ? $this->modele->parId($id) : null;
-        if (!$fiche) {
+        // Inscription non validée (en attente ou refusée) : seuls le directeur et la secrétaire
+        // qui l'a saisie voient la fiche. Les autres ne savent même pas qu'elle existe.
+        if (!$fiche || ($fiche["statut"] !== "valide" && !est_admin() && $fiche["inscrit_par"] !== $_SESSION["utilisateur"])) {
             $this->introuvable();
             return;
         }
         $etudiant = array_merge($fiche, $this->modele->avecClasse($id));
+        $code_portail = $fiche["statut"] === "valide" ? $this->modele->codePortail($id) : null;
         $classe_id = $etudiant["classe_id"] !== null ? (int) $etudiant["classe_id"] : null;
 
         // Résultats de chaque trimestre (ou semestre) avec rang, mention et décision
         $notes = new NoteController($pdo);
         $resultats = [];
-        foreach (array_keys(periodes($etudiant["cycle"])) as $p) {
-            $resultats[$p] = $notes->donneesBulletin($id, $p);
+        if ($fiche["statut"] === "valide") {   // pas de notes tant que l'inscription n'est pas validée
+            foreach (array_keys(periodes($etudiant["cycle"])) as $p) {
+                $resultats[$p] = $notes->donneesBulletin($id, $p);
+            }
         }
         $frais = [
             "annuels" => frais_annuels($etudiant),
@@ -257,10 +268,14 @@ class EtudiantController
         rediriger("liste");
     }
 
-    /** action=acces&id=3 : page pour donner un mot de passe à l'étudiant (espace étudiant) */
+    /**
+     * action=acces&id=3 : page pour donner un mot de passe à l'étudiant (espace étudiant).
+     * Version 7 : réservé au DIRECTEUR, et seulement pour une inscription validée.
+     * Le mot de passe donné est provisoire : l'étudiant doit en choisir un autre à sa première connexion.
+     */
     public function acces(array $erreurs = []): void
     {
-        exiger_connexion();
+        exiger_admin();
         $id = (int) ($_GET["id"] ?? post("id"));
         $etudiant = $this->modele->parId($id);
         if (!$etudiant) {
@@ -274,7 +289,7 @@ class EtudiantController
     /** action=acces_enregistrer (POST) : définit ou retire le mot de passe */
     public function accesEnregistrer(): void
     {
-        exiger_connexion();
+        exiger_admin();
         if ($_SERVER["REQUEST_METHOD"] !== "POST") {
             rediriger("liste");
         }
@@ -288,20 +303,23 @@ class EtudiantController
         }
 
         if (post("retirer") === "1") {
-            $this->modele->definirMotDePasse($id, null);
+            $this->modele->changerMotDePasse($id, null, false);
+            invalider_sessions("etudiant", $id);   // s'il est connecté, il est déconnecté tout de suite
             journaliser("Accès étudiant retiré : " . $etudiant["matricule"]);
             flash("L'étudiant ne peut plus se connecter.", "warning");
             rediriger("liste");
+        }
+
+        if ($etudiant["statut"] !== "valide") {
+            flash("Inscription non validée : validez-la avant de donner un accès.", "danger");
+            rediriger("validations");
         }
 
         // Pas de post() ici : on ne retire pas les espaces d'un mot de passe.
         $mdp = is_string($_POST["mdp"] ?? null) ? $_POST["mdp"] : "";
         $confirmation = is_string($_POST["confirmation"] ?? null) ? $_POST["confirmation"] : "";
 
-        $erreurs = [];
-        if (mb_strlen($mdp) < 8) {
-            $erreurs[] = "Le mot de passe doit contenir au moins 8 caractères.";
-        }
+        $erreurs = erreurs_mot_de_passe($mdp, [$etudiant["matricule"], $etudiant["nom"], $etudiant["prenom"]]);
         if ($mdp !== $confirmation) {
             $erreurs[] = "Les deux mots de passe ne sont pas identiques.";
         }
@@ -311,10 +329,63 @@ class EtudiantController
             return;
         }
 
-        $this->modele->definirMotDePasse($id, password_hash($mdp, PASSWORD_DEFAULT));
-        journaliser("Mot de passe étudiant défini : " . $etudiant["matricule"]);
-        flash("Mot de passe enregistré. L'étudiant se connecte avec le matricule " . $etudiant["matricule"] . ".");
+        $this->modele->changerMotDePasse($id, password_hash($mdp, PASSWORD_DEFAULT), true);
+        invalider_sessions("etudiant", $id);
+        journaliser("Mot de passe provisoire donné à l'étudiant : " . $etudiant["matricule"]);
+        flash("Mot de passe provisoire enregistré. L'étudiant se connecte avec le matricule " . $etudiant["matricule"]
+            . " et devra choisir son propre mot de passe.");
         rediriger("liste");
+    }
+
+    /** action=code_portail_renouveler (POST) : nouveau code d'accès au portail (code perdu ou divulgué). */
+    public function codePortailRenouveler(): void
+    {
+        exiger_connexion();
+        if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+            rediriger("liste");
+        }
+        csrf_verifier();
+        $id = (int) post("id");
+        $etudiant = $this->modele->parId($id);
+        if (!$etudiant || $etudiant["statut"] !== "valide") {
+            $this->introuvable();
+            return;
+        }
+        $this->modele->codePortail($id, true);
+        journaliser("Code du portail renouvelé : " . $etudiant["matricule"]);
+        flash("Nouveau code d'accès au portail créé. L'ancien ne fonctionne plus.");
+        rediriger("voir", ["id" => $id]);
+    }
+
+    /**
+     * action=photo&f=photo_xxx.jpg : sert la photo d'un étudiant aux personnes CONNECTÉES.
+     * Les photos sont rangées dans stockage/photos/, hors du dossier public : une adresse
+     * copiée ne fonctionne plus sans connexion. Un étudiant ne voit que SA photo.
+     */
+    public function photo(): void
+    {
+        $f = (string) ($_GET["f"] ?? "");
+        if (!est_connecte() || !preg_match('/^photo_[a-f0-9]{16}\.(jpg|png|webp)$/', $f)) {
+            http_response_code(404);
+            exit;
+        }
+        if (est_etudiant()) {
+            $moi = $this->modele->parId((int) $_SESSION["etudiant_id"]);
+            if (!$moi || $moi["photo"] !== $f) {
+                http_response_code(404);
+                exit;
+            }
+        }
+        $chemin = chemin_photo($f);
+        if ($chemin === null) {
+            http_response_code(404);
+            exit;
+        }
+        $types = ["jpg" => "image/jpeg", "png" => "image/png", "webp" => "image/webp"];
+        header("Content-Type: " . $types[pathinfo($f, PATHINFO_EXTENSION)]);
+        header("Cache-Control: private, max-age=86400");
+        readfile($chemin);
+        exit;
     }
 
     private function introuvable(): void

@@ -101,24 +101,70 @@ class EtudiantModel
     public function parMatricule(string $matricule): ?array
     {
         $req = $this->pdo->prepare(
-            "SELECT id, matricule, nom, prenom, mdp_hash, statut FROM etudiants WHERE matricule = :matricule"
+            "SELECT id, matricule, nom, prenom, mdp_hash, statut, mdp_a_changer, version_session, code_portail
+             FROM etudiants WHERE matricule = :matricule"
         );
         $req->execute(["matricule" => $matricule]);
         return $req->fetch() ?: null;
     }
 
-    /** Donne (ou change) le mot de passe de l'espace étudiant. NULL = accès retiré. */
-    public function definirMotDePasse(int $id, ?string $hash): void
+    /** Le compte d'un étudiant (pour « Mon compte » et la session). */
+    public function compte(int $id): ?array
     {
-        $req = $this->pdo->prepare("UPDATE etudiants SET mdp_hash = :hash WHERE id = :id");
-        $req->execute(["hash" => $hash, "id" => $id]);
+        $req = $this->pdo->prepare(
+            "SELECT id, matricule, nom, prenom, mdp_hash, statut, mdp_a_changer, version_session FROM etudiants WHERE id = :id"
+        );
+        $req->execute(["id" => $id]);
+        return $req->fetch() ?: null;
+    }
+
+    /**
+     * Donne (ou change) le mot de passe de l'espace étudiant. NULL = accès retiré.
+     * $a_changer = true : mot de passe donné par le directeur, l'étudiant devra choisir le sien.
+     */
+    public function changerMotDePasse(int $id, ?string $hash, bool $a_changer): void
+    {
+        $req = $this->pdo->prepare("UPDATE etudiants SET mdp_hash = :hash, mdp_a_changer = :a WHERE id = :id");
+        $req->execute(["hash" => $hash, "a" => $a_changer ? 1 : 0, "id" => $id]);
+    }
+
+    /** Code d'accès au portail des résultats ; il est créé s'il n'existe pas encore. */
+    public function codePortail(int $id, bool $renouveler = false): string
+    {
+        if (!$renouveler) {
+            $req = $this->pdo->prepare("SELECT code_portail FROM etudiants WHERE id = :id");
+            $req->execute(["id" => $id]);
+            $code = $req->fetchColumn();
+            if (is_string($code) && $code !== "") {
+                return $code;
+            }
+        }
+        for ($essai = 0; $essai < 5; $essai++) {
+            $code = nouveau_code_portail();
+            try {
+                $this->pdo->prepare("UPDATE etudiants SET code_portail = :c WHERE id = :id")->execute(["c" => $code, "id" => $id]);
+                return $code;
+            } catch (PDOException $ex) {
+                if (($ex->errorInfo[1] ?? 0) !== 1062) {   // 1062 = code déjà pris (très rare) : on en tire un autre
+                    throw $ex;
+                }
+            }
+        }
+        throw new RuntimeException("Impossible de créer un code portail unique.");
+    }
+
+    public function matriculeExiste(string $matricule): bool
+    {
+        $req = $this->pdo->prepare("SELECT 1 FROM etudiants WHERE matricule = :m");
+        $req->execute(["m" => $matricule]);
+        return (bool) $req->fetchColumn();
     }
 
     /** Étudiant avec le nom de sa classe (pour les pages de l'espace étudiant). */
     public function avecClasse(int $id): ?array
     {
         $req = $this->pdo->prepare(
-            "SELECT e.id, e.matricule, e.nom, e.prenom, e.sexe, e.photo, e.classe_id, e.inscrit_le,
+            "SELECT e.id, e.matricule, e.nom, e.prenom, e.sexe, e.photo, e.classe_id, e.inscrit_le, e.statut,
                     e.tel, e.parent_nom, e.parent_tel, e.parent_email,
                     c.nom AS classe, c.cycle, c.filiere, c.frais_inscription, c.frais_mensuel, c.nb_mensualites
              FROM etudiants e

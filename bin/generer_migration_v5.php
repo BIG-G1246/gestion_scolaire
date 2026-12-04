@@ -9,6 +9,11 @@
 // tableaux PHP, puis un petit algorithme place chaque cours dans la semaine en vérifiant que
 // la classe, l'enseignant et la salle ne sont jamais pris deux fois à la même heure.
 
+if (PHP_SAPI !== "cli") {
+    http_response_code(403);
+    exit("Réservé à la ligne de commande.");
+}
+
 mt_srand(2026);   // hasard "reproductible" : le même fichier est produit à chaque lancement
 
 const FR = "Français", MA = "Mathématiques", AN = "Anglais", HG = "Histoire-Géographie",
@@ -503,13 +508,10 @@ INSERT INTO compositions (classe_id, matiere_id, trimestre, session, date_compo,
 SELECT c.id, m.id, t.periode, t.session, t.date_compo, t.debut, t.fin, t.salle
 FROM tmp_compos t JOIN classes c ON c.nom = t.classe JOIN matieres m ON m.nom = t.matiere;\n";
 
-$sql .= "\n-- Étudiants de démonstration (lycée et université). Mot de passe de l'espace étudiant : etudiant2026\n";
-$hash = password_hash("etudiant2026", PASSWORD_DEFAULT);
+$sql .= "\n-- Étudiants de démonstration (lycée et université). Aucun mot de passe : le directeur donne l'accès (version 7).\n";
 $sql .= "INSERT IGNORE INTO etudiants (matricule, nom, prenom, sexe, tel, classe_id, mdp_hash, statut, inscrit_par, valide_par, valide_le, inscrit_le) VALUES\n";
 $sql .= implode(",\n", array_map(fn($n) => "(" . q($n[0]) . ", " . q($n[1]) . ", " . q($n[2]) . ", " . q($n[3]) . ", " . q($n[5])
-      . ", (SELECT id FROM classes WHERE nom = " . q($n[4]) . "), " . q($hash) . ", 'valide', 'secretaire', 'directeur', '2026-09-25 10:00:00', '2026-09-22 09:00:00')", $nouveaux)) . ";\n";
-$sql .= "-- Les anciens étudiants de démonstration reçoivent aussi le mot de passe s'ils n'en ont pas.\n";
-$sql .= "UPDATE etudiants SET mdp_hash = " . q($hash) . " WHERE mdp_hash IS NULL AND matricule IN (" . implode(", ", array_map("q", array_keys($anciens))) . ");\n";
+      . ", (SELECT id FROM classes WHERE nom = " . q($n[4]) . "), NULL, 'valide', 'secretaire', 'directeur', '2026-09-25 10:00:00', '2026-09-22 09:00:00')", $nouveaux)) . ";\n";
 
 $sql .= "\n-- Parents / tuteurs (pour les notifications aux parents de la version Premium).\n";
 $sql .= "CREATE TEMPORARY TABLE tmp_parents (matricule VARCHAR(20), prenom VARCHAR(50), tel VARCHAR(30)) DEFAULT CHARSET=utf8mb4;\n";

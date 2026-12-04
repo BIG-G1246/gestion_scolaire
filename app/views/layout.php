@@ -127,6 +127,7 @@ $badges = compteurs();
                 👤 <?= e($_SESSION["nom_complet"] ?? $_SESSION["utilisateur"]) ?>
                 <span class="badge text-bg-light ms-1"><?= e(libelle_role($_SESSION["role"])) ?></span>
             </div>
+            <a class="btn btn-sm btn-light w-100 mb-2" href="<?= BASE_URL ?>/index.php?action=mon_compte">⚙️ Mon compte</a>
             <form action="<?= BASE_URL ?>/index.php?action=deconnexion" method="post" class="m-0">
                 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                 <button type="submit" class="btn btn-sm btn-outline-light w-100">Se déconnecter</button>
@@ -155,5 +156,6 @@ $badges = compteurs();
     </div>
 
     <script src="<?= BASE_URL ?>/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= BASE_URL ?>/js/app.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ ob_start();
     <h1 class="h3 mb-0">📝 Compositions et sessions d'examens</h1>
     <form method="get" class="d-flex gap-2">
         <input type="hidden" name="action" value="compositions">
-        <select name="classe" class="form-select" onchange="this.form.submit()" aria-label="Filtrer par classe">
+        <select name="classe" class="form-select" data-soumettre-auto aria-label="Filtrer par classe">
             <option value="0">Toutes les classes (à venir)</option>
             <?php foreach ($classes as $c): ?>
                 <option value="<?= (int) $c["id"] ?>" <?= (int) ($_GET["classe"] ?? 0) === (int) $c["id"] ? "selected" : "" ?>><?= e($c["nom"]) ?></option>
@@ -97,7 +97,7 @@ ob_start();
                     <td><?= e($cp["salle"] ?? "") ?></td>
                     <td class="text-end">
                         <form method="post" action="<?= BASE_URL ?>/index.php?action=composition_supprimer" class="d-inline"
-                              onsubmit="return confirm('Supprimer cette composition ?');">
+                              data-confirmer="Supprimer cette composition ?">
                             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="id" value="<?= (int) $cp["id"] ?>">
                             <button class="btn btn-sm btn-outline-danger">Supprimer</button>

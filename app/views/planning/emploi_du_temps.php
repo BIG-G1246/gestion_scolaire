@@ -7,13 +7,13 @@ $peut_supprimer = true;
     <h1 class="h3 mb-0">🗓️ Emploi du temps</h1>
     <form method="get" class="d-flex gap-2">
         <input type="hidden" name="action" value="emploi_du_temps">
-        <select name="classe" class="form-select" onchange="this.form.submit()" aria-label="Classe">
+        <select name="classe" class="form-select" data-soumettre-auto aria-label="Classe">
             <?php foreach ($classes as $c): ?>
                 <option value="<?= (int) $c["id"] ?>" <?= (int) $c["id"] === $classe_id ? "selected" : "" ?>><?= e($c["nom"]) ?></option>
             <?php endforeach; ?>
         </select>
         <?php if ($semestre !== null): ?>
-            <select name="s" class="form-select" onchange="this.form.submit()" aria-label="Semestre">
+            <select name="s" class="form-select" data-soumettre-auto aria-label="Semestre">
                 <?php foreach (periodes("universite", $classe["nom"]) as $p => $lib): ?>
                     <option value="<?= $p ?>" <?= $p === $semestre ? "selected" : "" ?>><?= e($lib) ?></option>
                 <?php endforeach; ?>
@@ -27,7 +27,7 @@ $peut_supprimer = true;
         <?= e(libelle_cycle($classe["cycle"])) ?><?= $classe["filiere"] ? " · filière " . e($classe["filiere"]) : "" ?>
         <?= $semestre !== null ? " · " . e(libelle_periode("universite", $semestre, $classe["nom"])) : "" ?>
         · <?= count($cours) ?> cours par semaine
-        <button type="button" class="btn btn-sm btn-outline-secondary ms-2 no-print" onclick="window.print()">🖨️ Imprimer</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-2 no-print" data-imprimer>🖨️ Imprimer</button>
     </p>
 <?php endif; ?>
 

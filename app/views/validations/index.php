@@ -30,7 +30,7 @@ ob_start();
                 <div class="card-body">
                     <div class="d-flex gap-3 align-items-start">
                         <?php if (!empty($i["photo"])): ?>
-                            <img src="<?= BASE_URL ?>/uploads/<?= e($i["photo"]) ?>" alt="" class="rounded" style="width:56px;height:56px;object-fit:cover;">
+                            <img src="<?= e(url_photo($i["photo"])) ?>" alt="" class="rounded" style="width:56px;height:56px;object-fit:cover;">
                         <?php else: ?>
                             <span class="d-inline-flex align-items-center justify-content-center rounded bg-primary-subtle fw-bold" style="width:56px;height:56px;">
                                 <?= e(mb_strtoupper(mb_substr($i["prenom"], 0, 1) . mb_substr($i["nom"], 0, 1))) ?>

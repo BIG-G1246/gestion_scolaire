@@ -11,13 +11,21 @@ ob_start();
                 <tbody>
                     <?php foreach ($membres as $m): ?>
                         <tr>
-                            <td class="fw-semibold"><?= e($m["login"]) ?></td>
+                            <td class="fw-semibold"><?= e($m["login"]) ?>
+                                <?php if (!empty($m["totp_actif"])): ?><span class="badge text-bg-success ms-1" title="Double authentification activée">2FA</span><?php endif; ?></td>
                             <td><span class="badge <?= $m["role"] === "admin" ? "text-bg-primary" : "text-bg-secondary" ?>"><?= e(libelle_role($m["role"])) ?></span></td>
                             <td class="small text-muted"><?= e(date("d/m/Y", strtotime($m["cree_le"]))) ?></td>
                             <td class="text-end">
                                 <?php if ($m["login"] !== $_SESSION["utilisateur"]): ?>
+                                    <form method="post" action="<?= BASE_URL ?>/index.php?action=compte_reinitialiser" class="d-inline-flex gap-1 mb-1">
+                                        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                                        <input type="hidden" name="id" value="<?= (int) $m["id"] ?>">
+                                        <input type="password" name="mdp" class="form-control form-control-sm" style="max-width:11rem" required minlength="10"
+                                               placeholder="Mot de passe provisoire" autocomplete="new-password" aria-label="Mot de passe provisoire">
+                                        <button class="btn btn-sm btn-outline-warning text-nowrap" title="Nouveau mot de passe provisoire, double authentification retirée, sessions fermées">Réinitialiser</button>
+                                    </form>
                                     <form method="post" action="<?= BASE_URL ?>/index.php?action=compte_supprimer" class="d-inline"
-                                          onsubmit="return confirm('Supprimer ce compte ?');">
+                                          data-confirmer="Supprimer ce compte ?">
                                         <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                                         <input type="hidden" name="id" value="<?= (int) $m["id"] ?>">
                                         <button class="btn btn-sm btn-outline-danger">Supprimer</button>
@@ -31,7 +39,7 @@ ob_start();
                 </tbody>
             </table>
         </div>
-        <p class="small text-muted">Les mots de passe des étudiants se donnent depuis la liste des étudiants (bouton 🔑).</p>
+        <p class="small text-muted">Les mots de passe des étudiants se donnent depuis la liste des étudiants (bouton 🔑). Un mot de passe donné ici est provisoire : la personne choisit le sien à la connexion suivante.</p>
     </div>
     <div class="col-12 col-lg-5">
         <div class="card shadow-sm border-0"><div class="card-body">
@@ -41,7 +49,7 @@ ob_start();
                 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                 <div class="mb-2"><label class="form-label small" for="login">Identifiant</label>
                     <input type="text" name="login" id="login" class="form-control" required maxlength="50" value="<?= e($saisie["login"]) ?>" autocomplete="off"></div>
-                <div class="mb-2"><label class="form-label small" for="mdp">Mot de passe (10 caractères minimum)</label>
+                <div class="mb-2"><label class="form-label small" for="mdp">Mot de passe provisoire (10 caractères minimum, lettres et chiffres)</label>
                     <input type="password" name="mdp" id="mdp" class="form-control" required minlength="10" autocomplete="new-password"></div>
                 <div class="mb-3"><label class="form-label small" for="role">Rôle</label>
                     <select name="role" id="role" class="form-select">

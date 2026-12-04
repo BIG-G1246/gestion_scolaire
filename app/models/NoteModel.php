@@ -77,6 +77,34 @@ class NoteModel
         ]);
     }
 
+    /**
+     * Historique (version 7) : chaque note modifiée garde son ancienne et sa nouvelle valeur,
+     * l'auteur, son rôle, son adresse IP et l'heure. Ces lignes ne sont jamais modifiées par l'application.
+     */
+    public function tracer(int $etudiant_id, int $matiere_id, int $periode, ?float $ancienne, ?float $nouvelle,
+                           ?float $ancien_ratt, ?float $nouveau_ratt): void
+    {
+        $this->pdo->prepare(
+            "INSERT INTO historique_notes (etudiant_id, matiere_id, periode, ancienne, nouvelle, ancien_rattrapage, nouveau_rattrapage, par, role, ip)
+             VALUES (:e, :m, :p, :a, :n, :ar, :nr, :par, :role, :ip)"
+        )->execute([
+            "e" => $etudiant_id, "m" => $matiere_id, "p" => $periode, "a" => $ancienne, "n" => $nouvelle,
+            "ar" => $ancien_ratt, "nr" => $nouveau_ratt, "par" => $_SESSION["utilisateur"] ?? "?",
+            "role" => $_SESSION["role"] ?? "-", "ip" => $_SERVER["REMOTE_ADDR"] ?? null,
+        ]);
+    }
+
+    /** Les 30 dernières modifications de notes d'un étudiant pour une période. */
+    public function historique(int $etudiant_id, int $periode): array
+    {
+        $req = $this->pdo->prepare(
+            "SELECT h.*, m.nom AS matiere FROM historique_notes h JOIN matieres m ON m.id = h.matiere_id
+             WHERE h.etudiant_id = :e AND h.periode = :p ORDER BY h.le DESC, h.id DESC LIMIT 30"
+        );
+        $req->execute(["e" => $etudiant_id, "p" => $periode]);
+        return $req->fetchAll();
+    }
+
     /** Case vidée dans la grille : on retire la note. */
     public function supprimer(int $etudiant_id, int $matiere_id, int $trimestre): void
     {

@@ -1,3 +1,16 @@
+# Réglages et secrets de chaque installation : JAMAIS dans Git (version 7)
+.env
+
 # Images téléversées (signatures, cachet) : propres à chaque école, jamais dans Git
 stockage/signatures/*
 !stockage/signatures/.htaccess
+
+# Photos des étudiants (données personnelles) : jamais dans Git
+stockage/photos/*
+!stockage/photos/.htaccess
+public/uploads/*
+!public/uploads/.htaccess
+
+# Journal des erreurs PHP
+stockage/logs/*
+!stockage/logs/.htaccess

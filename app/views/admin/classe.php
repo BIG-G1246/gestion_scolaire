@@ -15,7 +15,7 @@ ob_start();
     <h1 class="h3 mb-0">🏫 <?= e($titre) ?></h1>
     <div class="d-flex gap-2">
         <a class="btn btn-outline-secondary" href="<?= BASE_URL ?>/index.php?action=emploi_du_temps&amp;classe=<?= (int) $classe["id"] ?>">🗓️ Emploi du temps</a>
-        <button type="button" class="btn btn-outline-primary" onclick="window.print()">🖨️ Imprimer la liste</button>
+        <button type="button" class="btn btn-outline-primary" data-imprimer>🖨️ Imprimer la liste</button>
     </div>
 </div>
 
