@@ -130,8 +130,12 @@ function televerser_photo(?array $fichier): array
     }
 
     $nom = "photo_" . bin2hex(random_bytes(8)) . "." . $extensions[$type];
+    $dossier = RACINE . "/stockage/photos";   // HORS du dossier public (version 7)
+    if (!is_dir($dossier)) {
+        mkdir($dossier, 0750, true);
+    }
 
-    if (!move_uploaded_file($fichier["tmp_name"], RACINE . "/public/uploads/" . $nom)) {
+    if (!move_uploaded_file($fichier["tmp_name"], $dossier . "/" . $nom)) {
         return ["nom" => null, "erreur" => "Impossible d'enregistrer la photo sur le serveur."];
     }
 
@@ -144,10 +148,30 @@ function supprimer_fichier_photo(?string $nom): void
         return;
     }
 
-    $chemin = RACINE . "/public/uploads/" . $nom;
-    if (is_file($chemin)) {
+    $chemin = chemin_photo($nom);
+    if ($chemin !== null) {
         unlink($chemin);
     }
+}
+
+/**
+ * Chemin d'une photo sur le disque. Version 7 : stockage/photos/ (protégé).
+ * Les photos d'avant la version 7, restées dans public/uploads/, sont encore trouvées.
+ */
+function chemin_photo(string $nom): ?string
+{
+    foreach ([RACINE . "/stockage/photos/", RACINE . "/public/uploads/"] as $dossier) {
+        if (is_file($dossier . $nom)) {
+            return $dossier . $nom;
+        }
+    }
+    return null;
+}
+
+/** Adresse d'affichage d'une photo d'étudiant (servie par action=photo, connexion obligatoire). */
+function url_photo(string $nom): string
+{
+    return BASE_URL . "/index.php?action=photo&f=" . rawurlencode($nom);
 }
 
 /**

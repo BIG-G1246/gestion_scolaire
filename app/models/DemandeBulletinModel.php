@@ -127,4 +127,16 @@ class DemandeBulletinModel
         $req->execute(["id" => $etudiant_id, "t" => $trimestre]);
         return $req->fetch() ?: null;
     }
+
+    /** L'image $fichier figure-t-elle sur un bulletin signé de cet étudiant ? */
+    public function imageDeEtudiant(int $etudiant_id, string $fichier): bool
+    {
+        $req = $this->pdo->prepare(
+            "SELECT 1 FROM demandes_bulletin
+             WHERE etudiant_id = :id AND signe_le IS NOT NULL
+               AND (sig_cachet = :f1 OR sig_directeur = :f2 OR sig_second = :f3) LIMIT 1"
+        );
+        $req->execute(["id" => $etudiant_id, "f1" => $fichier, "f2" => $fichier, "f3" => $fichier]);
+        return (bool) $req->fetchColumn();
+    }
 }

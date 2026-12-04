@@ -1,0 +1,23 @@
+# .htaccess à la RACINE du projet (version 7)
+# Seul le dossier public/ doit être visible depuis le web. Tout le reste (app/, config/, sql/,
+# bin/, stockage/, .env, fichiers .md) est interdit : le serveur répond « 403 Interdit ».
+# En ligne, le mieux est de faire pointer le domaine directement sur public/ (voir MISE_A_JOUR_V7.md).
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # /gestion_scolaire/ seul : on envoie vers l'application
+    RewriteRule ^$ public/ [R=302,L]
+    # Tout ce qui n'est pas dans public/ : interdit
+    RewriteRule ^(?!public/) - [F,L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+# Fichiers sensibles : interdits partout, même si les règles ci-dessus ne s'appliquent pas
+<FilesMatch "(^\.|\.(env|sql|md|log|ini|sh|bak|exemple)$)">
+    Require all denied
+</FilesMatch>

@@ -27,7 +27,7 @@ $aujourdhui = (int) date("N");
                                 </div>
                                 <?php if ($peut_supprimer): ?>
                                     <form method="post" action="<?= BASE_URL ?>/index.php?action=cours_supprimer" class="mt-1"
-                                          onsubmit="return confirm('Retirer ce cours ?');">
+                                          data-confirmer="Retirer ce cours ?">
                                         <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                                         <input type="hidden" name="id" value="<?= (int) $c["id"] ?>">
                                         <input type="hidden" name="classe_id" value="<?= (int) $classe_id ?>">

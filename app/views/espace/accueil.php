@@ -9,7 +9,7 @@ $reste = max(0, $frais["dus"] - $frais["paye"]);
 <div class="card border-0 shadow-sm mb-4 text-white" style="background: linear-gradient(135deg, #0b3d91, #1e6bd6);">
     <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
         <?php if (!empty($moi["photo"])): ?>
-            <img src="<?= BASE_URL ?>/uploads/<?= e($moi["photo"]) ?>" alt="" class="rounded-circle border border-3 border-white" style="width:72px;height:72px;object-fit:cover;">
+            <img src="<?= e(url_photo($moi["photo"])) ?>" alt="" class="rounded-circle border border-3 border-white" style="width:72px;height:72px;object-fit:cover;">
         <?php else: ?>
             <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-white fw-bold fs-4" style="width:72px;height:72px;color:#0b3d91;">
                 <?= e(mb_strtoupper(mb_substr($moi["prenom"], 0, 1) . mb_substr($moi["nom"], 0, 1))) ?>
@@ -18,6 +18,9 @@ $reste = max(0, $frais["dus"] - $frais["paye"]);
         <div>
             <h1 class="h3 mb-1">Bonjour <?= e($moi["prenom"]) ?> 👋</h1>
             <div class="opacity-75"><?= e($moi["matricule"]) ?> · <?= e($moi["classe"] ?? "Classe non attribuée") ?></div>
+            <?php if ($code_portail !== null): ?>
+                <div class="small opacity-75 mt-1">🔐 Code d'accès aux résultats en ligne (pour vos parents) : <span class="font-monospace fw-bold"><?= e($code_portail) ?></span></div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

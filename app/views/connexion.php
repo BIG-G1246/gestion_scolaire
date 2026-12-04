@@ -31,28 +31,47 @@
                 <div class="alert alert-danger py-2 text-center" role="alert"><?= e($erreur) ?></div>
             <?php endif; ?>
 
-            <form action="<?= BASE_URL ?>/index.php?action=connexion" method="post">
-                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+            <?php if ($etape_totp): ?>
+                <!-- Étape 2 : double authentification (code à 6 chiffres de l'application du téléphone) -->
+                <form action="<?= BASE_URL ?>/index.php?action=connexion" method="post">
+                    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                    <p class="text-center">📱 Ouvrez votre application d'authentification et tapez le code à 6 chiffres.</p>
+                    <div class="form-floating mb-4">
+                        <input type="text" name="code_totp" id="code_totp" class="form-control text-center fs-4"
+                               placeholder="123456" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus>
+                        <label for="code_totp">Code de vérification</label>
+                    </div>
+                    <button type="submit" class="btn btn-lg w-100 text-white" style="background-color: var(--couleur-ecole);">Valider</button>
+                </form>
+                <form action="<?= BASE_URL ?>/index.php?action=connexion" method="post" class="text-center mt-2">
+                    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                    <input type="hidden" name="annuler_totp" value="1">
+                    <button class="btn btn-link btn-sm">Annuler</button>
+                </form>
+            <?php else: ?>
+                <form action="<?= BASE_URL ?>/index.php?action=connexion" method="post">
+                    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
 
-                <div class="form-floating mb-3">
-                    <input type="text" name="login" id="login" class="form-control"
-                           placeholder="Identifiant" autocomplete="username" required maxlength="50"
-                           value="<?= e($login) ?>" <?= $erreur === "" ? "autofocus" : "" ?>>
-                    <label for="login">Identifiant ou matricule</label>
-                </div>
+                    <div class="form-floating mb-3">
+                        <input type="text" name="login" id="login" class="form-control"
+                               placeholder="Identifiant" autocomplete="username" required maxlength="50"
+                               value="<?= e($login) ?>" <?= $erreur === "" ? "autofocus" : "" ?>>
+                        <label for="login">Identifiant ou matricule</label>
+                    </div>
 
-                <div class="form-floating mb-4">
-                    <input type="password" name="mdp" id="mdp" class="form-control"
-                           placeholder="Mot de passe" autocomplete="current-password" required
-                           <?= $erreur !== "" ? "autofocus" : "" ?>>
-                    <label for="mdp">Mot de passe</label>
-                </div>
+                    <div class="form-floating mb-4">
+                        <input type="password" name="mdp" id="mdp" class="form-control"
+                               placeholder="Mot de passe" autocomplete="current-password" required
+                               <?= $erreur !== "" ? "autofocus" : "" ?>>
+                        <label for="mdp">Mot de passe</label>
+                    </div>
 
-                <button type="submit" class="btn btn-lg w-100 text-white"
-                        style="background-color: var(--couleur-ecole);">
-                    Se connecter
-                </button>
-            </form>
+                    <button type="submit" class="btn btn-lg w-100 text-white"
+                            style="background-color: var(--couleur-ecole);">
+                        Se connecter
+                    </button>
+                </form>
+            <?php endif; ?>
 
             <?php if (fonction_disponible("portail")): ?>
                 <a href="<?= BASE_URL ?>/index.php?action=resultats" class="btn btn-outline-secondary w-100 mt-3">📢 Consulter les résultats (parents)</a>

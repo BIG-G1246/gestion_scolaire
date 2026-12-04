@@ -1,10 +1,14 @@
 <?php
 // app/controllers/ResultatController.php
 // Portail PUBLIC des résultats (éditions Finale et Premium) : sans connexion, un élève ou un parent
-// tape le matricule et voit les résultats PUBLIÉS par le directeur (moyenne, rang, mention, décision).
-// Premium : vérification de l'authenticité d'un bulletin avec son code.
-// Sécurité : formulaire POST + jeton CSRF, et 10 recherches au plus par tranche de 10 minutes
-// (on empêche ainsi un robot d'essayer tous les matricules).
+// tape le matricule ET le code d'accès remis par l'établissement, et voit les résultats PUBLIÉS.
+// Premium : vérification de l'authenticité d'un bulletin avec son code (formulaire séparé).
+// Sécurité (version 7) :
+//   - code d'accès secret de 8 caractères : connaître (ou deviner) un matricule ne suffit plus ;
+//   - limite PAR ADRESSE IP stockée en base : 10 recherches par tranche de 10 minutes ;
+//   - 5 codes faux pour un même matricule en 1 heure = matricule bloqué 1 heure ;
+//   - petite question anti-robot ; jeton CSRF ;
+//   - le journal du directeur n'est plus rempli à chaque recherche (seulement quand une limite est atteinte).
 
 class ResultatController
 {
@@ -19,42 +23,74 @@ class ResultatController
         $this->etudiants = new EtudiantModel($pdo);
     }
 
-    /** action=resultats : formulaire + résultats */
+    /** action=resultats : formulaires « Consulter » et « Vérifier un bulletin » + résultats */
     public function portail(): void
     {
         exiger_fonction("portail");
         $matricule = "";
         $erreur = "";
         $resultats = null;      // ["etudiant" => ..., "periodes" => [p => données du bulletin]]
-        $verification = null;   // true / false (Premium)
+        $verification = null;   // null, ou ["ok" => bool, "etudiant" => ..., "periode" => p, "moyenne" => ...] (Premium)
+        $onglet = "consulter";
 
         if ($_SERVER["REQUEST_METHOD"] === "POST") {
             csrf_verifier();
-            $matricule = mb_strtoupper(post("matricule"));
+            $matricule = mb_strtoupper(mb_substr(post("matricule"), 0, 20));
+            $onglet = post("faire") === "verifier" && fonction_disponible("verification") ? "verifier" : "consulter";
+
             if (!$this->autoriserRecherche()) {
-                $erreur = "Trop de recherches. Réessayez dans quelques minutes.";
-            } elseif (!preg_match('/^[A-Z0-9]{4,20}$/', $matricule)) {
-                $erreur = "Matricule invalide (exemple : E2026001).";
+                $erreur = "Trop de recherches depuis cette connexion. Réessayez dans quelques minutes.";
+            } elseif (!captcha_verifier()) {
+                $erreur = "Réponse incorrecte à la question de sécurité. Réessayez.";
+            } elseif (!preg_match('/^[A-Z0-9]{3,20}$/', $matricule)) {
+                $erreur = "Matricule invalide.";
+            } elseif (tentatives_compter("portail_echec", "cle", $matricule, 3600)[0] >= 5) {
+                $erreur = "Trop d'essais pour ce matricule. Réessayez dans une heure ou adressez-vous à l'établissement.";
+            } elseif ($onglet === "verifier") {
+                $verification = $this->verifierBulletin($matricule);
             } else {
                 $trouve = $this->etudiants->parMatricule($matricule);
-                if ($trouve === null || ($trouve["statut"] ?? "valide") !== "valide") {
-                    $erreur = "Aucun élève ne correspond à ce matricule.";
+                $code = mb_strtoupper(preg_replace('/[\s-]/', "", post("code_acces")));
+                // Même message si le matricule n'existe pas ou si le code est faux :
+                // on ne révèle pas quels matricules existent.
+                $code_ok = $trouve !== null && ($trouve["statut"] ?? "") === "valide"
+                    && !empty($trouve["code_portail"]) && hash_equals($trouve["code_portail"], $code);
+                if (!$code_ok) {
+                    tentative_ajouter("portail_echec", $matricule);
+                    $erreur = "Matricule ou code d'accès incorrect.";
                 } else {
                     $resultats = $this->resultatsPublies((int) $trouve["id"]);
-                    // Premium : vérifier un code de bulletin
-                    $code = mb_strtoupper(post("code"));
-                    if ($code !== "" && fonction_disponible("verification")) {
-                        $p = (int) post("periode");
-                        $d = $resultats["periodes"][$p] ?? null;
-                        $verification = $d !== null && hash_equals(code_verification($matricule, $p, $d["moyenne"]), $code);
-                    }
                 }
             }
-            journaliser("Portail des résultats : recherche " . $matricule, "visiteur", "public");
         }
 
+        $question = captcha_question();   // nouvelle question à chaque affichage
         $titre = "Résultats scolaires";
         require RACINE . "/app/views/resultats/portail.php";
+    }
+
+    /**
+     * Premium : un tiers (autre école, employeur) vérifie un bulletin papier avec le matricule,
+     * la période et le code imprimé en bas. On répond seulement « authentique » ou non,
+     * avec le nom et la moyenne à comparer au papier (le code prouve qu'il a le bulletin en main).
+     */
+    private function verifierBulletin(string $matricule): array
+    {
+        $code = mb_strtoupper(trim(post("code")));
+        $p = (int) post("periode");
+        $trouve = $this->etudiants->parMatricule($matricule);
+        $d = null;
+        $r = null;
+        if ($trouve !== null && $trouve["statut"] === "valide" && preg_match('/^[A-F0-9]{5}-[A-F0-9]{5}$/', $code)) {
+            $r = $this->resultatsPublies((int) $trouve["id"]);
+            $d = $r["periodes"][$p] ?? null;
+        }
+        $ok = $d !== null && hash_equals(code_verification($matricule, $p, $d["moyenne"]), $code);
+        if (!$ok) {
+            tentative_ajouter("portail_echec", $matricule);
+            return ["ok" => false];
+        }
+        return ["ok" => true, "etudiant" => $r["etudiant"], "periode" => $p, "moyenne" => $d["moyenne"]];
     }
 
     /** action=publication (directeur) : publier ou retirer les résultats de chaque période */
@@ -101,17 +137,22 @@ class ResultatController
         return ["etudiant" => $etudiant, "periodes" => $periodes];
     }
 
-    /** Limite : 10 recherches par tranche de 10 minutes et par navigateur (session). */
+    /**
+     * Limite : 10 recherches par tranche de 10 minutes et par ADRESSE IP, comptées en base de données.
+     * (Avant : dans la session, qu'un robot remplace à chaque requête en jetant son cookie.)
+     * Une seule ligne est écrite dans le journal du directeur quand la limite est atteinte.
+     */
     private function autoriserRecherche(): bool
     {
-        $maintenant = time();
-        $essais = array_filter($_SESSION["recherches"] ?? [], fn($t) => $t > $maintenant - 600);
-        if (count($essais) >= 10) {
-            $_SESSION["recherches"] = $essais;
+        [$n] = tentatives_compter("portail", "ip", ip_client(), 600);
+        if ($n >= 10) {
+            if ($n === 10) {
+                journaliser("Portail des résultats : limite de recherches atteinte (10 en 10 minutes)", "visiteur", "public");
+                tentative_ajouter("portail");   // la 11e est comptée : le message n'est écrit qu'une fois
+            }
             return false;
         }
-        $essais[] = $maintenant;
-        $_SESSION["recherches"] = $essais;
+        tentative_ajouter("portail");
         return true;
     }
 }

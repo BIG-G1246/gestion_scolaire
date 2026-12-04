@@ -18,7 +18,7 @@ ob_start();
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body d-flex flex-wrap align-items-center gap-3">
         <?php if (!empty($etudiant["photo"])): ?>
-            <img src="<?= BASE_URL ?>/uploads/<?= e($etudiant["photo"]) ?>" alt="" class="rounded-circle" style="width:88px;height:88px;object-fit:cover;">
+            <img src="<?= e(url_photo($etudiant["photo"])) ?>" alt="" class="rounded-circle" style="width:88px;height:88px;object-fit:cover;">
         <?php else: ?>
             <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white fw-bold fs-3" style="width:88px;height:88px;background:#0b3d91;">
                 <?= e(mb_strtoupper(mb_substr($etudiant["prenom"], 0, 1) . mb_substr($etudiant["nom"], 0, 1))) ?>
@@ -34,11 +34,30 @@ ob_start();
             <a class="btn btn-outline-secondary" href="<?= BASE_URL ?>/index.php?action=modifier&amp;id=<?= $id ?>">✏️ Modifier</a>
             <a class="btn btn-outline-primary" href="<?= BASE_URL ?>/index.php?action=notes&amp;id=<?= $id ?>">Notes</a>
             <a class="btn btn-outline-success" href="<?= BASE_URL ?>/index.php?action=bulletin&amp;id=<?= $id ?>">Bulletin</a>
-            <a class="btn btn-outline-dark" href="<?= BASE_URL ?>/index.php?action=acces&amp;id=<?= $id ?>">🔑 Accès</a>
-            <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer la fiche</button>
+            <?php if (est_admin()): ?>
+                <a class="btn btn-outline-dark" href="<?= BASE_URL ?>/index.php?action=acces&amp;id=<?= $id ?>">🔑 Accès</a>
+            <?php endif; ?>
+            <button type="button" class="btn btn-primary" data-imprimer>🖨️ Imprimer la fiche</button>
         </div>
     </div>
 </div>
+
+<?php if ($code_portail !== null && fonction_disponible("portail")): ?>
+    <!-- Code d'accès au portail public des résultats (version 7) : à remettre à l'élève ou au parent -->
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-3">
+        <div class="flex-grow-1">
+            🔐 <strong>Code d'accès aux résultats en ligne :</strong>
+            <span class="font-monospace fs-5 fw-bold ms-1"><?= e($code_portail) ?></span>
+            <div class="small">À remettre à l'élève ou au parent avec le matricule. Sans ce code, personne ne peut voir ses résultats sur le portail.</div>
+        </div>
+        <form method="post" action="<?= BASE_URL ?>/index.php?action=code_portail_renouveler" class="d-print-none"
+              data-confirmer="Créer un nouveau code ? L'ancien ne fonctionnera plus.">
+            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+            <input type="hidden" name="id" value="<?= $id ?>">
+            <button class="btn btn-sm btn-outline-primary">Nouveau code</button>
+        </form>
+    </div>
+<?php endif; ?>
 
 <div class="row g-4">
     <!-- Identité -->

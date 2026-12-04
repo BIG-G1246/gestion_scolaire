@@ -1,6 +1,6 @@
 <?php
 // app/views/resultats/portail.php : portail public (sans connexion).
-// Variables : $titre, $matricule, $erreur, $resultats (null ou ["etudiant", "periodes"]), $verification
+// Variables : $titre, $matricule, $erreur, $resultats (null ou ["etudiant", "periodes"]), $verification, $onglet, $question
 ob_start();
 ?>
 <div class="mx-auto" style="max-width: 760px;">
@@ -11,34 +11,68 @@ ob_start();
     </div>
 
     <div class="card shadow-sm border-0 mb-4"><div class="card-body p-4">
-        <form method="post" action="<?= BASE_URL ?>/index.php?action=resultats" class="row g-2">
-            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-            <div class="col-12 col-md-8">
-                <label for="matricule" class="form-label">Matricule de l'élève ou de l'étudiant</label>
-                <input type="text" id="matricule" name="matricule" class="form-control form-control-lg text-uppercase" required maxlength="20"
-                       placeholder="ex. E2026001" value="<?= e($matricule) ?>">
-            </div>
-            <div class="col-12 col-md-4 d-grid align-items-end">
-                <button class="btn btn-primary btn-lg mt-md-4">🔎 Voir les résultats</button>
-            </div>
-            <?php if (fonction_disponible("verification")): ?>
-                <details class="col-12 mt-2" <?= $verification !== null ? "open" : "" ?>>
-                    <summary class="small">🔒 Vérifier l'authenticité d'un bulletin (code imprimé en bas du bulletin)</summary>
-                    <div class="row g-2 mt-1">
-                        <div class="col-6 col-md-4"><select name="periode" class="form-select" aria-label="Période">
-                            <option value="1">Période 1 (T1 / S1)</option><option value="2">Période 2 (T2 / S2)</option><option value="3">Période 3 (T3)</option>
-                        </select></div>
-                        <div class="col-6 col-md-4"><input name="code" class="form-control text-uppercase" maxlength="11" placeholder="ex. 3FA9C-71B02" aria-label="Code de vérification"></div>
+        <?php $verif = fonction_disponible("verification"); ?>
+        <?php if ($verif): ?>
+            <ul class="nav nav-tabs mb-3" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link <?= $onglet === "consulter" ? "active" : "" ?>" data-bs-toggle="tab" data-bs-target="#onglet-consulter" type="button" role="tab">🔎 Consulter les résultats</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link <?= $onglet === "verifier" ? "active" : "" ?>" data-bs-toggle="tab" data-bs-target="#onglet-verifier" type="button" role="tab">🔒 Vérifier un bulletin</button></li>
+            </ul>
+        <?php endif; ?>
+        <div class="tab-content">
+            <div class="tab-pane fade <?= $onglet === "consulter" ? "show active" : "" ?>" id="onglet-consulter" role="tabpanel">
+                <form method="post" action="<?= BASE_URL ?>/index.php?action=resultats" class="row g-2">
+                    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                    <input type="hidden" name="faire" value="consulter">
+                    <div class="col-12 col-md-6">
+                        <label for="matricule" class="form-label">Matricule</label>
+                        <input type="text" id="matricule" name="matricule" class="form-control form-control-lg text-uppercase" required maxlength="20"
+                               autocomplete="off" value="<?= $onglet === "consulter" ? e($matricule) : "" ?>">
                     </div>
-                </details>
+                    <div class="col-12 col-md-6">
+                        <label for="code_acces" class="form-label">Code d'accès</label>
+                        <input type="password" id="code_acces" name="code_acces" class="form-control form-control-lg text-uppercase" required maxlength="10"
+                               autocomplete="off" placeholder="8 caractères">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="captcha1" class="form-label small"><?= e($question) ?> (en chiffres)</label>
+                        <input type="text" id="captcha1" name="captcha" class="form-control" required inputmode="numeric" maxlength="2" autocomplete="off">
+                    </div>
+                    <div class="col-12 col-md-6 d-grid align-items-end">
+                        <button class="btn btn-primary btn-lg mt-md-4">🔎 Voir les résultats</button>
+                    </div>
+                    <p class="small text-muted mb-0">Le code d'accès est remis par l'établissement (secrétariat). Il est différent du mot de passe de l'espace étudiant.</p>
+                </form>
+            </div>
+            <?php if ($verif): ?>
+                <div class="tab-pane fade <?= $onglet === "verifier" ? "show active" : "" ?>" id="onglet-verifier" role="tabpanel">
+                    <p class="small text-muted">Pour une école ou un employeur : vérifiez qu'un bulletin papier est authentique avec le code imprimé en bas.</p>
+                    <form method="post" action="<?= BASE_URL ?>/index.php?action=resultats" class="row g-2">
+                        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                        <input type="hidden" name="faire" value="verifier">
+                        <div class="col-12 col-md-4"><label class="form-label small" for="matricule2">Matricule</label>
+                            <input type="text" id="matricule2" name="matricule" class="form-control text-uppercase" required maxlength="20" autocomplete="off"
+                                   value="<?= $onglet === "verifier" ? e($matricule) : "" ?>"></div>
+                        <div class="col-6 col-md-4"><label class="form-label small" for="periode">Période</label>
+                            <select name="periode" id="periode" class="form-select">
+                                <option value="1">Période 1 (T1 / S1)</option><option value="2">Période 2 (T2 / S2)</option><option value="3">Période 3 (T3)</option>
+                            </select></div>
+                        <div class="col-6 col-md-4"><label class="form-label small" for="code">Code du bulletin</label>
+                            <input name="code" id="code" class="form-control text-uppercase" required maxlength="11" placeholder="ex. 3FA9C-71B02"></div>
+                        <div class="col-12 col-md-6"><label for="captcha2" class="form-label small"><?= e($question) ?> (en chiffres)</label>
+                            <input type="text" id="captcha2" name="captcha" class="form-control" required inputmode="numeric" maxlength="2" autocomplete="off"></div>
+                        <div class="col-12 col-md-6 d-grid align-items-end"><button class="btn btn-outline-primary mt-md-4">🔒 Vérifier</button></div>
+                    </form>
+                </div>
             <?php endif; ?>
-        </form>
+        </div>
         <?php if ($erreur !== ""): ?><div class="alert alert-danger mt-3 mb-0"><?= e($erreur) ?></div><?php endif; ?>
     </div></div>
 
-    <?php if ($verification === true): ?>
-        <div class="alert alert-success">✅ <strong>Bulletin authentique</strong> : le code correspond aux résultats enregistrés par l'établissement.</div>
-    <?php elseif ($verification === false): ?>
+    <?php if ($verification !== null && $verification["ok"]): $ve = $verification["etudiant"]; ?>
+        <div class="alert alert-success">✅ <strong>Bulletin authentique</strong> : <?= e($ve["nom"] . " " . $ve["prenom"]) ?>,
+            <?= e($ve["classe"] ?? "") ?>, <?= e(libelle_periode($ve["cycle"], (int) $verification["periode"], $ve["classe"])) ?>,
+            moyenne <strong><?= note_fr($verification["moyenne"]) ?> / 20</strong>. Comparez avec le bulletin papier.</div>
+    <?php elseif ($verification !== null): ?>
         <div class="alert alert-danger">❌ <strong>Code invalide</strong> : ce bulletin ne correspond pas aux résultats officiels (ou la période n'est pas publiée).</div>
     <?php endif; ?>
 

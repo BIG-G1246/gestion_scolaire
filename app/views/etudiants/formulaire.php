@@ -110,7 +110,7 @@
 
                         <?php if (!empty($valeurs["photo"])): ?>
                             <div class="d-flex align-items-center gap-3 mb-2">
-                                <img src="<?= BASE_URL ?>/uploads/<?= e($valeurs["photo"]) ?>" alt="Photo actuelle de l'étudiant"
+                                <img src="<?= e(url_photo($valeurs["photo"])) ?>" alt="Photo actuelle de l'étudiant"
                                      class="rounded border" style="width: 80px; height: 80px; object-fit: cover;">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="retirer_photo" id="retirer_photo" value="1">

@@ -2,17 +2,20 @@
 ini_set("display_errors", "0");   // en production on n'affiche pas les erreurs (page 500 à la place)
 error_reporting(E_ALL);
 
-session_name("GESTION_SCOLAIRE");
-session_set_cookie_params([
-    "lifetime" => 0,
-    "path"     => "/",
-    "httponly" => true,
-    "samesite" => "Lax",
-]);
-session_start();
-
 require __DIR__ . "/../config/config.php";
+
+// Journal des erreurs PHP : dans stockage/logs/, un dossier interdit au web (.htaccess).
+if (is_dir(RACINE . "/stockage/logs") && is_writable(RACINE . "/stockage/logs")) {
+    ini_set("log_errors", "1");
+    ini_set("error_log", RACINE . "/stockage/logs/php_erreurs.log");
+}
+
 require RACINE . "/app/helpers.php";
+require RACINE . "/app/securite.php";
+
+forcer_https();               // en ligne : http:// devient https://
+envoyer_entetes_securite();   // CSP, anti-clickjacking, HSTS...
+demarrer_session();           // cookie Secure + HttpOnly + SameSite, mode strict
 
 // Modèles
 require RACINE . "/app/models/EtudiantModel.php";
@@ -47,19 +50,27 @@ require RACINE . "/app/controllers/StatistiqueController.php";
 require RACINE . "/app/controllers/SignatureController.php";
 
 // Page 500 : une erreur imprévue (base arrêtée, bug) affiche une page propre au lieu du message technique.
-// Le détail est écrit dans le journal d'erreurs de PHP (C:\xampp\php\logs\php_error_log).
+// Le détail est écrit dans stockage/logs/php_erreurs.log (dossier interdit au web).
 set_exception_handler(function (Throwable $ex): void {
     error_log("[gestion_scolaire] " . $ex->getMessage() . " dans " . $ex->getFile() . ":" . $ex->getLine());
     http_response_code(500);
     require RACINE . "/app/views/500.php";
 });
 
-verifier_expiration();
+verifier_expiration();   // 20 minutes sans activité
+verifier_session();      // 8 heures au plus, compte toujours valide, « déconnecter partout »
 
 $controleur = new EtudiantController(new EtudiantModel($pdo), new ClasseModel($pdo));
 $auth = new AuthController(new MembreModel($pdo), new EtudiantModel($pdo));
 
 $action = $_GET["action"] ?? "accueil";
+$action = is_string($action) ? $action : "accueil";
+
+// Mot de passe donné par le directeur : l'utilisateur doit d'abord choisir le sien.
+if (est_connecte() && !empty($_SESSION["mdp_a_changer"]) && !in_array($action, ["mon_compte", "deconnexion"], true)) {
+    flash("Choisissez votre propre mot de passe avant de continuer.", "warning");
+    rediriger("mon_compte");
+}
 
 switch ($action) {
     // Page d'arrivée : chacun est envoyé vers SON espace
@@ -76,6 +87,9 @@ switch ($action) {
         break;
     case "deconnexion":
         $auth->deconnexion();
+        break;
+    case "mon_compte":
+        $auth->monCompte();
         break;
 
     // Personnel : étudiants
@@ -102,6 +116,12 @@ switch ($action) {
         break;
     case "acces_enregistrer":
         $controleur->accesEnregistrer();
+        break;
+    case "code_portail_renouveler":
+        $controleur->codePortailRenouveler();
+        break;
+    case "photo":
+        $controleur->photo();
         break;
 
     // Personnel : tableau de bord, notes, emploi du temps, compositions
@@ -181,6 +201,9 @@ switch ($action) {
         break;
     case "compte_supprimer":
         (new AdminController($pdo))->compteSupprimer();
+        break;
+    case "compte_reinitialiser":
+        (new AdminController($pdo))->compteReinitialiser();
         break;
 
     // Espace étudiant

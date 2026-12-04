@@ -1,0 +1,13 @@
+# public/uploads/ (version 7) : ancien dossier des photos.
+# Les nouvelles photos vont dans stockage/photos/ (hors du web) et sont servies par action=photo.
+# Par sécurité : aucun fichier ne s'exécute ici, et rien n'est accessible directement.
+Require all denied
+Options -Indexes -ExecCGI
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .phar
+RemoveType .php .phtml .phar

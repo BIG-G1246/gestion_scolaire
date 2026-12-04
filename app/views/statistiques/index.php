@@ -81,7 +81,7 @@ ob_start();
 
 <!-- Chart.js : bibliothèque JavaScript gratuite qui dessine des graphiques dans une balise <canvas>. -->
 <script src="<?= BASE_URL ?>/js/chart.umd.min.js"></script>
-<script>
+<script <?= nonce_attr() ?>>
     // Les données viennent du PHP : json_encode() les écrit au format JavaScript.
     const classes = <?= json_encode($labels_classes) ?>;
     new Chart(document.getElementById("g_classes"), {

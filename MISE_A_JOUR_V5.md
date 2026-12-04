@@ -69,10 +69,9 @@ mysql -u root --default-character-set=utf8mb4 < sql\migration_v5_congo.sql
 
 Base toute neuve ? Importe dans l'ordre : `gestion_scolaire.sql`, `jeu_essai.sql`, `migration_validations.sql`, `migration_v5_congo.sql`.
 
-**Comptes de démonstration ajoutés** (mot de passe de tous : `etudiant2026`) :
+**Élèves de démonstration ajoutés** (sans mot de passe depuis la version 7 : le directeur leur donne un accès depuis la page « Accès ») :
 - université : `U2026001` (L1 Génie logiciel) à `U2026013` ;
 - lycée : `E2026011` à `E2026016` (Terminale C, Première A, Seconde C) ;
-- les anciens élèves de démonstration `E2026001` à `E2026010` reçoivent aussi ce mot de passe s'ils n'en avaient pas.
 
 ## 4. Tests à faire
 
@@ -82,10 +81,10 @@ Base toute neuve ? Importe dans l'ordre : `gestion_scolaire.sql`, `jeu_essai.sql
 4. Étudiants > U2026003 > Notes : il y a une colonne **Rattrapage**. Mets 8 en session normale et 12 en rattrapage : le relevé retient 12.
 5. Ouvre un bulletin de lycée : appréciations, décision du conseil, moyenne annuelle, bouton **Télécharger le PDF**, code de vérification en bas.
 6. Clique **📲 Prévenir le parent** : WhatsApp s'ouvre avec le message.
-7. 📢 Publier les résultats : le 1er trimestre / semestre est déjà publié. Déconnecte-toi, clique « Consulter les résultats », tape `U2026001`, puis teste le code de vérification copié du bulletin.
+7. 📢 Publier les résultats : le 1er trimestre / semestre est déjà publié. Déconnecte-toi, clique « Consulter les résultats », tape `U2026001` et son code d'accès (affiché sur sa fiche depuis la version 7), puis teste le code de vérification copié du bulletin.
 8. 📈 Statistiques avancées : regarde les graphiques et le recouvrement des frais.
-9. Connecte-toi en étudiant `U2026001` / `etudiant2026` : « Semestre 1 », « Session normale », frais payés et reste à payer.
-10. Dans `config\config.php`, mets `"demo"` puis recharge un bulletin : filigrane DÉMO, plus de PDF ni de statistiques. Remets `"premium"`.
+9. Donne un accès à `U2026001` (page « Accès », en directeur), puis connecte-toi avec ce matricule : « Semestre 1 », « Session normale », frais payés et reste à payer.
+10. Dans le fichier `.env`, mets `EDITION=demo` puis recharge un bulletin : filigrane DÉMO, plus de PDF ni de statistiques. Remets `EDITION=premium`.
 
 ## 5. Les nouvelles technologies, expliquées
 

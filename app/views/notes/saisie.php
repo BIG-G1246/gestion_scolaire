@@ -44,12 +44,17 @@ ob_start();
                     </div>
                 <?php else: ?>
                     <p class="text-muted small">Notes sur 20. La virgule est acceptée (ex. 12,5). Laissez la case vide s'il n'y a pas de note.</p>
+                    <?php if ($publiee): ?>
+                        <div class="alert alert-warning">🔒 Les résultats de cette période sont <strong>publiés</strong> : les notes sont verrouillées.
+                            Pour corriger une erreur, le directeur retire d'abord la publication (menu « Publier les résultats »).</div>
+                    <?php endif; ?>
 
                     <form action="<?= BASE_URL ?>/index.php?action=notes_enregistrer" method="post">
                         <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="etudiant_id" value="<?= (int) $etudiant["id"] ?>">
                         <input type="hidden" name="trimestre" value="<?= (int) $trimestre ?>">
 
+                        <fieldset <?= $publiee ? "disabled" : "" ?>>
                         <div class="table-responsive">
                             <table class="table align-middle">
                                 <thead class="table-light">
@@ -92,13 +97,35 @@ ob_start();
                                 </tbody>
                             </table>
                         </div>
+                        </fieldset>
 
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-primary">💾 Enregistrer les notes</button>
+                            <?php if (!$publiee): ?><button type="submit" class="btn btn-primary">💾 Enregistrer les notes</button><?php endif; ?>
                             <a href="<?= BASE_URL ?>/index.php?action=bulletin&amp;id=<?= (int) $etudiant["id"] ?>&amp;t=<?= (int) $trimestre ?>" class="btn btn-outline-secondary">Voir le bulletin</a>
                             <a href="<?= BASE_URL ?>/index.php?action=liste" class="btn btn-link">Retour à la liste</a>
                         </div>
                     </form>
+
+                    <?php if (!empty($historique)): ?>
+                        <!-- Historique (version 7) : qui a changé quelle note, quand, ancienne et nouvelle valeur -->
+                        <details class="mt-4">
+                            <summary class="fw-semibold">🕵️ Historique des modifications (<?= count($historique) ?>)</summary>
+                            <div class="table-responsive mt-2"><table class="table table-sm small align-middle">
+                                <thead class="table-light"><tr><th>Date</th><th>Par</th><th>Matière</th><th>Avant</th><th>Après</th></tr></thead>
+                                <tbody>
+                                <?php foreach ($historique as $h): ?>
+                                    <tr>
+                                        <td class="text-nowrap"><?= e(date_heure_fr($h["le"])) ?></td>
+                                        <td><?= e($h["par"]) ?> <span class="text-muted">(<?= e(libelle_role($h["role"])) ?>)</span></td>
+                                        <td><?= e($h["matiere"]) ?></td>
+                                        <td><?= note_fr($h["ancienne"] !== null ? (float) $h["ancienne"] : null) ?><?= $h["ancien_rattrapage"] !== null ? " / R " . note_fr((float) $h["ancien_rattrapage"]) : "" ?></td>
+                                        <td class="fw-semibold"><?= note_fr($h["nouvelle"] !== null ? (float) $h["nouvelle"] : null) ?><?= $h["nouveau_rattrapage"] !== null ? " / R " . note_fr((float) $h["nouveau_rattrapage"]) : "" ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table></div>
+                        </details>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

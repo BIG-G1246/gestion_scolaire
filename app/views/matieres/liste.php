@@ -40,7 +40,7 @@ ob_start();
                             </a>
                             <?php if ((int) $m['nb_notes'] === 0): ?>
                                 <form method="post" action="<?= BASE_URL ?>/index.php?action=matiere_supprimer"
-                                      class="d-inline" onsubmit="return confirm('Supprimer cette matière ?');">
+                                      class="d-inline" data-confirmer="Supprimer cette matière ?">
                                     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="id" value="<?= (int) $m['id'] ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>

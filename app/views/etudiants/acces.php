@@ -9,7 +9,9 @@ ob_start();
             <div class="card-body p-4">
                 <h1 class="h4 mb-1"><?= e($titre) ?></h1>
                 <p class="text-muted"><?= e($etudiant["prenom"] . " " . $etudiant["nom"]) ?> se connectera avec son matricule
-                    <strong><?= e($etudiant["matricule"]) ?></strong> et le mot de passe ci-dessous.</p>
+                    <strong><?= e($etudiant["matricule"]) ?></strong> et le mot de passe ci-dessous.
+                    Ce mot de passe est <strong>provisoire</strong> : à sa première connexion, l'étudiant devra en choisir un autre,
+                    que personne d'autre ne connaîtra.</p>
 
                 <p>
                     État actuel :
@@ -30,12 +32,12 @@ ob_start();
                     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="id" value="<?= (int) $etudiant["id"] ?>">
                     <div class="mb-3">
-                        <label for="mdp" class="form-label">Nouveau mot de passe (8 caractères minimum)</label>
-                        <input type="password" name="mdp" id="mdp" class="form-control" required minlength="8" autocomplete="new-password">
+                        <label for="mdp" class="form-label">Mot de passe provisoire (10 caractères minimum, lettres et chiffres)</label>
+                        <input type="password" name="mdp" id="mdp" class="form-control" required minlength="10" autocomplete="new-password">
                     </div>
                     <div class="mb-3">
                         <label for="confirmation" class="form-label">Confirmer le mot de passe</label>
-                        <input type="password" name="confirmation" id="confirmation" class="form-control" required minlength="8" autocomplete="new-password">
+                        <input type="password" name="confirmation" id="confirmation" class="form-control" required minlength="10" autocomplete="new-password">
                     </div>
                     <button type="submit" class="btn btn-primary">Enregistrer le mot de passe</button>
                     <a href="<?= BASE_URL ?>/index.php?action=liste" class="btn btn-link">Annuler</a>
@@ -43,7 +45,7 @@ ob_start();
 
                 <?php if ($etudiant["mdp_hash"] !== null): ?>
                     <form action="<?= BASE_URL ?>/index.php?action=acces_enregistrer" method="post"
-                          onsubmit="return confirm('Retirer l\'accès de cet étudiant ?');">
+                          data-confirmer="Retirer l'accès de cet étudiant ?">
                         <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="id" value="<?= (int) $etudiant["id"] ?>">
                         <input type="hidden" name="retirer" value="1">

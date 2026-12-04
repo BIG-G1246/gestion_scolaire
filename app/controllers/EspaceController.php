@@ -52,6 +52,7 @@ class EspaceController
         $demandes      = $this->demandes->parEtudiant((int) $moi["id"]);
 
         $titre = "Mon espace";
+        $code_portail = fonction_disponible("portail") ? (new EtudiantModel($this->pdo))->codePortail((int) $moi["id"]) : null;
         require RACINE . "/app/views/espace/accueil.php";
     }
 

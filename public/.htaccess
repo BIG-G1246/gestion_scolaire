@@ -1,0 +1,8 @@
+# public/.htaccess (version 7) : le seul dossier ouvert au web.
+Require all granted
+Options -Indexes
+
+# Fichiers cachés (.htaccess, .git...) et fichiers sensibles : interdits
+<FilesMatch "(^\.|\.(env|sql|md|log|ini|sh|bak)$)">
+    Require all denied
+</FilesMatch>

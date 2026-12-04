@@ -134,9 +134,7 @@ class AdminController
         if (!in_array($saisie["role"], ["membre", "admin"], true)) {
             $erreurs[] = "Rôle invalide.";
         }
-        if (mb_strlen($mdp) < 10) {
-            $erreurs[] = "Le mot de passe doit contenir au moins 10 caractères.";
-        }
+        $erreurs = array_merge($erreurs, erreurs_mot_de_passe($mdp, [$saisie["login"]]));
 
         if (empty($erreurs)) {
             try {
@@ -152,6 +150,39 @@ class AdminController
             }
         }
         $this->comptes($erreurs, $saisie);
+    }
+
+    /**
+     * action=compte_reinitialiser (POST) : mot de passe oublié ou compte compromis.
+     * Nouveau mot de passe PROVISOIRE, double authentification retirée (téléphone perdu),
+     * toutes les sessions fermées, blocage des essais levé.
+     */
+    public function compteReinitialiser(): void
+    {
+        exiger_admin();
+        if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+            rediriger("comptes");
+        }
+        csrf_verifier();
+        $membres = new MembreModel($this->pdo);
+        $membre = $membres->parId((int) post("id"));
+        if (!$membre || $membre["login"] === $_SESSION["utilisateur"]) {
+            flash("Pour votre propre compte, utilisez « Mon compte ».", "warning");
+            rediriger("comptes");
+        }
+        $mdp = is_string($_POST["mdp"] ?? null) ? $_POST["mdp"] : "";
+        $erreurs = erreurs_mot_de_passe($mdp, [$membre["login"]]);
+        if (!empty($erreurs)) {
+            $this->comptes($erreurs);
+            return;
+        }
+        $membres->changerMotDePasse((int) $membre["id"], password_hash($mdp, PASSWORD_DEFAULT), true);
+        $membres->definirTotp((int) $membre["id"], null);
+        invalider_sessions("membre", (int) $membre["id"]);
+        tentatives_effacer("connexion", mb_strtolower($membre["login"]));
+        journaliser("Compte réinitialisé : " . $membre["login"]);
+        flash("Mot de passe provisoire enregistré pour " . $membre["login"] . ". Il devra le changer à sa prochaine connexion.");
+        rediriger("comptes");
     }
 
     /** action=compte_supprimer (POST) */

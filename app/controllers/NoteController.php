@@ -26,6 +26,8 @@ class NoteController
         $trimestre = periode_demandee($etudiant["cycle"]);
 
         $grille  = $this->notes->grille((int) $etudiant["id"], $trimestre, $this->classeId($etudiant));
+        $publiee = $this->estPubliee($etudiant, $trimestre);
+        $historique = $this->notes->historique((int) $etudiant["id"], $trimestre);
         $saisies = [];   // vide : la vue affiche les notes de la base
         $erreurs = [];
         $titre   = "Notes de " . $etudiant["prenom"] . " " . $etudiant["nom"];
@@ -48,6 +50,14 @@ class NoteController
         }
         $universite = $etudiant["cycle"] === "universite";
         $grille = $this->notes->grille((int) $etudiant["id"], $trimestre, $this->classeId($etudiant));
+
+        // Résultats publiés sur le portail : les notes sont VERROUILLÉES. Pour corriger une erreur,
+        // le directeur retire d'abord la publication (la correction reste alors tracée).
+        if ($this->estPubliee($etudiant, $trimestre)) {
+            flash("Les résultats de cette période sont publiés : les notes ne peuvent plus être modifiées. "
+                . "Le directeur doit d'abord retirer la publication.", "danger");
+            rediriger("notes", ["id" => (int) $etudiant["id"], "t" => $trimestre]);
+        }
 
         // $_POST["notes"] est un tableau [matiere_id => "12,5"]. On ne lit que les matières
         // du programme (un id inventé dans le navigateur est ignoré).
@@ -80,15 +90,37 @@ class NoteController
 
         if (!empty($erreurs)) {
             // Rien n'est enregistré : on réaffiche la grille avec les saisies et les erreurs.
+            $publiee = false;
+            $historique = $this->notes->historique((int) $etudiant["id"], $trimestre);
             $titre = "Notes de " . $etudiant["prenom"] . " " . $etudiant["nom"];
             require RACINE . "/app/views/notes/saisie.php";
             return;
         }
 
         // Transaction : toutes les notes sont enregistrées, ou aucune en cas de problème.
+        // Anciennes valeurs (pour l'historique) : [matiere_id => [note, rattrapage]]
+        $anciennes = [];
+        $noms = [];
+        foreach ($grille as $ligne) {
+            $mid = (int) $ligne["matiere_id"];
+            $noms[$mid] = $ligne["matiere"];
+            $anciennes[$mid] = [$ligne["valeur"] !== null ? (float) $ligne["valeur"] : null,
+                                $ligne["rattrapage"] !== null ? (float) $ligne["rattrapage"] : null];
+        }
+        $changements = [];
+
         $this->pdo->beginTransaction();
         try {
             foreach ($valeurs as $mid => $valeur) {
+                // Historique : on garde l'ancienne et la nouvelle valeur de chaque note CHANGÉE.
+                [$avant, $avant_ratt] = $anciennes[$mid] ?? [null, null];
+                [$apres, $apres_ratt] = $valeur ?? [null, null];
+                if ($avant !== $apres || $avant_ratt !== $apres_ratt) {
+                    $this->notes->tracer((int) $etudiant["id"], $mid, $trimestre, $avant, $apres, $avant_ratt, $apres_ratt);
+                    if ($avant !== null || $avant_ratt !== null) {   // une première saisie n'est pas une « modification »
+                        $changements[] = $noms[$mid] . " " . note_fr($avant) . "→" . note_fr($apres);
+                    }
+                }
                 if ($valeur === null) {
                     $this->notes->supprimer((int) $etudiant["id"], $mid, $trimestre);
                 } else {
@@ -102,7 +134,8 @@ class NoteController
         }
 
         $periode = libelle_periode($etudiant["cycle"], $trimestre, $etudiant["classe"]);
-        journaliser("Notes du " . mb_strtolower($periode) . " enregistrées : " . $etudiant["matricule"]);
+        journaliser("Notes du " . mb_strtolower($periode) . " enregistrées : " . $etudiant["matricule"]
+            . (empty($changements) ? "" : ". Modifiées : " . implode(" ; ", $changements)));
         flash("Notes du " . mb_strtolower($periode) . " enregistrées.");
         rediriger("bulletin", ["id" => (int) $etudiant["id"], "t" => $trimestre]);   // Post/Redirect/Get
     }
@@ -204,11 +237,21 @@ class NoteController
         return (float) $texte;
     }
 
-    /** L'étudiant demandé (avec sa classe et son cycle), ou une page 404 (et on s'arrête). */
+    /** Les résultats de cette période sont-ils publiés sur le portail ? (édition Finale ou Premium) */
+    private function estPubliee(array $etudiant, int $periode): bool
+    {
+        return fonction_disponible("portail")
+            && (new PublicationModel($this->pdo))->estPubliee($etudiant["cycle"], $periode);
+    }
+
+    /**
+     * L'étudiant demandé (avec sa classe et son cycle), ou une page 404 (et on s'arrête).
+     * Version 7 : une inscription non validée (en attente ou refusée) n'a ni notes ni bulletin.
+     */
     private function etudiantOu404(int $id): array
     {
         $etudiant = $id > 0 ? $this->etudiants->avecClasse($id) : null;
-        if ($etudiant === null) {
+        if ($etudiant === null || ($etudiant["statut"] ?? "valide") !== "valide") {
             http_response_code(404);
             require RACINE . "/app/views/404.php";
             exit;

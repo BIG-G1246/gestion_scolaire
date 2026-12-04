@@ -41,7 +41,7 @@ ob_start();
                                         <h3 class="h6 fw-bold mb-1"><?= e($c["nom"]) ?></h3>
                                         <?php if (est_admin()): ?>
                                             <form method="post" action="<?= BASE_URL ?>/index.php?action=classe_supprimer" class="m-0"
-                                                  onsubmit="return confirm('Supprimer cette classe ? Ses étudiants deviendront « non affectés ».');">
+                                                  data-confirmer="Supprimer cette classe ? Ses étudiants deviendront « non affectés ».">
                                                 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                                                 <input type="hidden" name="id" value="<?= (int) $c["id"] ?>">
                                                 <button class="btn btn-sm btn-link text-danger p-0 text-decoration-none" title="Supprimer la classe">✖</button>
@@ -86,7 +86,7 @@ ob_start();
         </div>
     <?php endif; ?>
 </div>
-<script>
+<script <?= nonce_attr() ?>>
 // Filtre par cycle : on affiche seulement les sections dont data-cycle correspond au bouton cliqué
 document.querySelectorAll("[data-cycle]").forEach(function (bouton) {
     if (bouton.tagName !== "BUTTON") return;
