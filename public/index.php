@@ -73,10 +73,12 @@ if (est_connecte() && !empty($_SESSION["mdp_a_changer"]) && !in_array($action, [
 }
 
 switch ($action) {
-    // Page d'arrivée : chacun est envoyé vers SON espace
+    // Page d'arrivée : visiteur = page d'accueil ; connecté = envoyé vers SON espace
     case "accueil":
+        // Visiteur non connecté : page d'accueil publique (présentation de l'application)
         if (!est_connecte()) {
-            rediriger("connexion");
+            require RACINE . "/app/views/accueil.php";
+            break;
         }
         rediriger(est_etudiant() ? "mon_espace" : "tableau_bord");
         break;
