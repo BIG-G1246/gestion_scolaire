@@ -701,3 +701,24 @@ function envoyer_sitemap(): never
     echo "</urlset>\n";
     exit;
 }
+
+/**
+ * Notes retenues (version 9) : remplace l'ancienne vue MySQL v_notes.
+ * Chaque note avec le BON coefficient (celui du programme de la classe) et la note retenue
+ * (la meilleure entre session normale et rattrapage). Une note d'une matière hors programme
+ * est ignorée, sauf pour une classe sans programme (coefficient de la matière).
+ * Pourquoi plus de vue ? Les hébergeurs gratuits (InfinityFree) interdisent CREATE VIEW.
+ * Ici, la même requête est écrite comme une « table dérivée » : (SELECT ...) v.
+ */
+function sql_notes_retenues(): string
+{
+    return "(SELECT n.id, n.etudiant_id, e.classe_id, n.matiere_id, n.trimestre, n.valeur, n.rattrapage,
+                    GREATEST(n.valeur, COALESCE(n.rattrapage, 0)) AS note,
+                    COALESCE(p.coefficient, m.coefficient) AS coefficient
+             FROM notes n
+             JOIN etudiants e ON e.id = n.etudiant_id
+             JOIN matieres m ON m.id = n.matiere_id
+             LEFT JOIN programme p ON p.classe_id = e.classe_id AND p.matiere_id = n.matiere_id
+             WHERE p.id IS NOT NULL
+                OR NOT EXISTS (SELECT 1 FROM programme p2 WHERE p2.classe_id = e.classe_id))";
+}

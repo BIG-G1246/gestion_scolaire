@@ -31,11 +31,11 @@ class StatModel
      */
     private function sqlMoyennes(): string
     {
-        // v_notes : coefficient du programme de la classe + meilleure note (normale / rattrapage)
+        // sql_notes_retenues() : coefficient du programme de la classe + meilleure note (normale / rattrapage)
         return "SELECT e.id, e.matricule, e.nom, e.prenom, e.sexe, e.classe_id,
                        ROUND(SUM(v.note * v.coefficient) / SUM(v.coefficient), 2) AS moyenne
                 FROM etudiants e
-                JOIN v_notes v ON v.etudiant_id = e.id AND v.trimestre = :trimestre
+                JOIN " . sql_notes_retenues() . " v ON v.etudiant_id = e.id AND v.trimestre = :trimestre
                 WHERE e.statut = 'valide'
                 GROUP BY e.id, e.matricule, e.nom, e.prenom, e.sexe, e.classe_id";
     }
@@ -85,7 +85,7 @@ class StatModel
                     COUNT(v.id) AS nb_notes,
                     SUM(v.note >= 10) AS admis
              FROM matieres m
-             JOIN v_notes v ON v.matiere_id = m.id AND v.trimestre = :trimestre
+             JOIN " . sql_notes_retenues() . " v ON v.matiere_id = m.id AND v.trimestre = :trimestre
              GROUP BY m.id, m.nom
              ORDER BY moyenne DESC
              LIMIT 25"

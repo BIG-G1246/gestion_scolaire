@@ -117,14 +117,14 @@ class NoteModel
 
     /**
      * Moyenne pondérée d'un étudiant : somme(note x coef) / somme(coef des matières notées).
-     * La vue v_notes (voir sql/migration_v5_congo.sql) donne le bon coefficient et la note retenue.
+     * sql_notes_retenues() (app/helpers.php) donne le bon coefficient et la note retenue.
      * Renvoie null si l'étudiant n'a aucune note.
      */
     public function moyenne(int $etudiant_id, int $trimestre): ?float
     {
         $req = $this->pdo->prepare(
             "SELECT ROUND(SUM(v.note * v.coefficient) / SUM(v.coefficient), 2) AS moyenne
-             FROM v_notes v
+             FROM " . sql_notes_retenues() . " v
              WHERE v.etudiant_id = :etudiant_id AND v.trimestre = :trimestre"
         );
         $req->execute(["etudiant_id" => $etudiant_id, "trimestre" => $trimestre]);
@@ -141,7 +141,7 @@ class NoteModel
         $req = $this->pdo->prepare(
             "SELECT v.etudiant_id AS id,
                     ROUND(SUM(v.note * v.coefficient) / SUM(v.coefficient), 2) AS moyenne
-             FROM v_notes v
+             FROM " . sql_notes_retenues() . " v
              JOIN etudiants e ON e.id = v.etudiant_id AND e.statut = 'valide'
              WHERE v.classe_id = :classe_id AND v.trimestre = :trimestre
              GROUP BY v.etudiant_id
