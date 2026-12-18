@@ -14,3 +14,7 @@ public/uploads/*
 # Journal des erreurs PHP
 stockage/logs/*
 !stockage/logs/.htaccess
+
+# Assistant d'installation (version 10) : propres à chaque serveur
+stockage/installe.lock
+stockage/code_installation.txt
