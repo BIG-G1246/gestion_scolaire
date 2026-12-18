@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Favicon Gestion Scolaire : carré bleu, mortier blanc, coin aux couleurs du Congo -->
+  <defs><clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#0b3d91"/>
+    <polygon points="64,34 64,64 34,64" fill="#fbde4a"/>
+    <polygon points="64,44 64,64 44,64" fill="#dc241f"/>
+    <polygon points="64,34 34,64 30,64 64,30" fill="#009543"/>
+  </g>
+  <polygon points="10,26 30,16 50,26 30,36" fill="#fff"/>
+  <rect x="19" y="29" width="22" height="10" fill="#fff"/>
+  <rect x="46" y="27" width="2.5" height="14" fill="#fff"/>
+</svg>

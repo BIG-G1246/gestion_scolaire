@@ -7,6 +7,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Erreur | Gestion Scolaire</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="<?= BASE_URL ?>/favicon.ico" sizes="any">
     <link href="<?= BASE_URL ?>/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light d-flex align-items-center justify-content-center min-vh-100 p-3">

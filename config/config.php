@@ -68,7 +68,16 @@ define("NOM_ECOLE", $env["NOM_ECOLE"] ?? "Mon établissement");
 define("VILLE_ECOLE", $env["VILLE_ECOLE"] ?? "");
 
 // HTTPS forcé : 1 en ligne (obligatoire), 0 sur XAMPP en local (pas de certificat).
-define("FORCER_HTTPS", ($env["FORCER_HTTPS"] ?? "0") === "1");
+// En production (APP_ENV=production), le HTTPS est TOUJOURS forcé, même si FORCER_HTTPS est oublié.
+define("FORCER_HTTPS", ENVIRONNEMENT === "production" || ($env["FORCER_HTTPS"] ?? "0") === "1");
+
+// Adresse complète du site en ligne, sans « / » final (ex. : https://www.monecole.cg).
+// Sert au sitemap, au robots.txt et aux aperçus sur les réseaux sociaux (Facebook, WhatsApp...).
+// Vide : l'adresse est devinée à partir de la page demandée.
+define("APP_URL", rtrim($env["APP_URL"] ?? "", "/"));
+
+// Adresse e-mail de contact affichée dans la politique de confidentialité et les conditions générales.
+define("CONTACT_EMAIL", $env["CONTACT_EMAIL"] ?? "");
 
 // Clé secrète des codes de vérification des bulletins (Premium). Unique par école,
 // générée par bin/installer.php. L'application REFUSE de démarrer avec une clé faible ou connue.

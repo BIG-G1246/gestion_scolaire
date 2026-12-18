@@ -3,7 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Connexion | Gestion Scolaire</title>
+<?php
+    $seo = [
+        "titre"       => "Connexion à votre espace | " . nom_site(),
+        "description" => "Connectez-vous à votre espace : direction, secrétariat ou élève. Les élèves se connectent avec leur matricule.",
+        "action"      => "connexion",
+        "indexer"     => true,
+    ];
+    ?>
+    <title><?= e($seo["titre"]) ?></title>
+<?= balises_seo($seo) ?>
     <link href="<?= BASE_URL ?>/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root { --couleur-ecole: #0b3d91; }
@@ -77,8 +86,13 @@
                 <a href="<?= BASE_URL ?>/index.php?action=resultats" class="btn btn-outline-secondary w-100 mt-3">📢 Consulter les résultats (parents)</a>
             <?php endif; ?>
             <a href="<?= BASE_URL ?>/index.php?action=accueil" class="d-block text-center small mt-3">← Retour à l'accueil</a>
+            <div class="text-center small mt-2">
+                <a href="<?= BASE_URL ?>/index.php?action=confidentialite" class="text-muted me-2">Confidentialité</a>
+                <a href="<?= BASE_URL ?>/index.php?action=conditions" class="text-muted">Conditions générales</a>
+            </div>
         </div>
     </main>
 
+<?php require RACINE . "/app/views/_cookies.php"; ?>
 </body>
 </html>
