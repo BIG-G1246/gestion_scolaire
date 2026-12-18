@@ -49,7 +49,13 @@ function arret_installation(string $message): never
 
 $env = lire_env(RACINE . "/.env");
 if ($env === []) {
-    arret_installation("Le fichier .env est absent. Lancez « php bin/installer.php » pour le créer.");
+    // Version 10 : première visite d'une nouvelle école -> on ouvre l'assistant d'installation.
+    if (PHP_SAPI !== "cli" && is_file(RACINE . "/public/installer.php") && !is_file(RACINE . "/stockage/installe.lock")) {
+        header("Location: installer.php", true, 302);
+        exit;
+    }
+    arret_installation("Le fichier .env est absent. Ouvrez la page installer.php (assistant d'installation) "
+        . "ou lancez « php bin/installer.php ».");
 }
 
 // Local (XAMPP sur votre PC) ou production (hébergeur, site en ligne).
