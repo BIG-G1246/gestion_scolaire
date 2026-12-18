@@ -1,16 +1,31 @@
-# .htaccess à la RACINE du projet (version 7)
-# Seul le dossier public/ doit être visible depuis le web. Tout le reste (app/, config/, sql/,
-# bin/, stockage/, .env, fichiers .md) est interdit : le serveur répond « 403 Interdit ».
-# En ligne, le mieux est de faire pointer le domaine directement sur public/ (voir MISE_A_JOUR_V7.md).
+# .htaccess à la RACINE du projet (version 9 : hébergement mutualisé, ex. InfinityFree)
+# Seul le dossier public/ est visible depuis le web. Tout le reste (app/, config/, sql/, bin/,
+# stockage/, .env, fichiers .md) reste inaccessible.
+#
+# Pourquoi une « réécriture » ? Chez un hébergeur gratuit, on ne peut pas faire pointer le domaine
+# sur public/ : tout le projet est dans htdocs/. Ce fichier envoie alors, en coulisse, chaque
+# adresse vers public/ : https://monecole.infinityfreeapp.com/css/app.css sert public/css/app.css.
+# Une demande comme /.env ou /stockage/signatures/x.png devient /public/.env... qui n'existe pas :
+# le visiteur reçoit une erreur, jamais le fichier.
 
 Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # /gestion_scolaire/ seul : on envoie vers l'application
-    RewriteRule ^$ public/ [R=302,L]
-    # Tout ce qui n'est pas dans public/ : interdit
-    RewriteRule ^(?!public/) - [F,L]
+
+    # 1) HTTPS forcé (sauf sur votre PC et le réseau local de l'école, comme dans public/.htaccess)
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTP_HOST} !^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.) [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # 2) robots.txt et sitemap.xml : fabriqués par l'application
+    RewriteRule ^robots\.txt$ public/index.php?action=robots [L]
+    RewriteRule ^sitemap\.xml$ public/index.php?action=sitemap [L]
+
+    # 3) Tout ce qui n'est pas déjà dans public/ est servi depuis public/
+    RewriteRule ^(?!public/)(.*)$ public/$1 [L]
 </IfModule>
 
 <IfModule !mod_rewrite.c>
