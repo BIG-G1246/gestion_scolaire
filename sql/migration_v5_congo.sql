@@ -74,16 +74,8 @@ CREATE TABLE IF NOT EXISTS publications (
 --    Une vue est une requête enregistrée qu'on interroge comme une table.
 --    Une note d'une matière qui n'est pas au programme de la classe est ignorée,
 --    sauf pour une classe sans programme (créée par le directeur) : coefficient de la matière.
-CREATE OR REPLACE VIEW v_notes AS
-SELECT n.id, n.etudiant_id, e.classe_id, n.matiere_id, n.trimestre, n.valeur, n.rattrapage,
-       GREATEST(n.valeur, COALESCE(n.rattrapage, 0)) AS note,
-       COALESCE(p.coefficient, m.coefficient) AS coefficient
-FROM notes n
-JOIN etudiants e ON e.id = n.etudiant_id
-JOIN matieres m ON m.id = n.matiere_id
-LEFT JOIN programme p ON p.classe_id = e.classe_id AND p.matiere_id = n.matiere_id
-WHERE p.id IS NOT NULL
-   OR NOT EXISTS (SELECT 1 FROM programme p2 WHERE p2.classe_id = e.classe_id);
+-- (Version 9) La vue v_notes n'est plus créée : les hébergeurs gratuits interdisent CREATE VIEW.
+-- La même requête est maintenant dans le code : sql_notes_retenues() dans app/helpers.php.
 
 -- =====================================================================
 -- DONNÉES (fichier fabriqué par bin/generer_migration_v5.php)

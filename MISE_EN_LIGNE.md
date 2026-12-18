@@ -70,6 +70,9 @@ Ces règles ont été testées sur un serveur Apache (le même logiciel qu'Infin
 **Exporter (sur votre PC)**
 1. Démarrez XAMPP, ouvrez `http://localhost/phpmyadmin`.
 2. Cliquez **gestion_scolaire** dans la colonne de gauche (important : la base, pas le serveur).
+   **Une seule fois, avant le premier export** : onglet **SQL**, tapez `DROP VIEW IF EXISTS v_notes;` puis
+   **Exécuter**. InfinityFree interdit les « vues » MySQL ; depuis la version 9, l'application n'en a
+   plus besoin (le calcul est dans le code). Mettez d'abord à jour le code de XAMPP avec la version 9.
 3. Onglet **Exporter** → méthode **Rapide**, format **SQL** → **Exporter**. Un fichier `gestion_scolaire.sql`
    est téléchargé. Il contient tout : tables, classes, élèves, comptes du personnel.
 4. Ouvrez ce fichier avec le Bloc-notes et vérifiez qu'il n'y a **pas** de ligne `CREATE DATABASE` ni
@@ -149,6 +152,7 @@ FileZilla et prévenez-moi avant de continuer.
 | Erreur de connexion à la base | Une ligne `DB_…` du `.env` est fausse : comparez avec le vPanel (étape 3). |
 | Page sans couleurs ni mise en forme | `BASE_URL` n'est pas vide dans le `.env`. |
 | « Too many redirects » | Videz le cache du navigateur ; vérifiez que l'adresse commence par `https://` sans `www`. |
+| `#1142 La commande 'CREATE VIEW' est interdite` | Faites le `DROP VIEW` de l'étape 4 sur XAMPP, videz la base en ligne (Structure → Tout cocher → Supprimer) et refaites l'import. |
 | Import SQL refusé (« Access denied ») | Il reste une ligne `CREATE DATABASE` ou `USE …` dans le fichier. |
 
 ## Mettre à jour le site plus tard
