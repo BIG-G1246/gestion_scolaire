@@ -577,3 +577,127 @@ function lien_whatsapp(?string $tel, string $message): ?string
     if (!str_starts_with($chiffres, "242")) $chiffres = "242" . $chiffres;
     return "https://wa.me/" . $chiffres . "?text=" . rawurlencode($message);
 }
+
+/* =====================================================================
+ * Référencement (SEO), aperçus sur les réseaux sociaux, favicon (V8)
+ * ===================================================================== */
+
+/** Nom affiché du site : le nom de l'école, ou « Gestion Scolaire » si l'école n'est pas encore nommée. */
+function nom_site(): string
+{
+    return NOM_ECOLE !== "Mon établissement" ? NOM_ECOLE : "Gestion Scolaire";
+}
+
+/**
+ * Adresse COMPLÈTE du dossier public (https://www.monecole.cg).
+ * Les réseaux sociaux et Google exigent des adresses complètes, pas « /index.php ».
+ * On prend APP_URL du .env ; sinon on la devine à partir de la page demandée.
+ */
+function url_site(): string
+{
+    if (APP_URL !== "") {
+        return APP_URL;
+    }
+    $hote = preg_replace('/[^a-zA-Z0-9.\-:\[\]]/', "", (string) ($_SERVER["HTTP_HOST"] ?? "localhost"));
+    return (est_https() || FORCER_HTTPS ? "https" : "http") . "://" . $hote . BASE_URL;
+}
+
+/** Adresse complète d'une page publique : url_page("connexion"), url_page() = page d'accueil. */
+function url_page(string $action = ""): string
+{
+    return url_site() . "/" . ($action === "" ? "" : "index.php?action=" . rawurlencode($action));
+}
+
+/**
+ * Balises du <head> : description, adresse canonique, aperçu réseaux sociaux (Open Graph,
+ * Twitter/X), favicon, couleur du navigateur sur téléphone.
+ * $seo = ["titre" => ..., "description" => ..., "action" => "connexion", "indexer" => true]
+ * "indexer" => false : la page est cachée à Google (pages privées, après connexion).
+ */
+function balises_seo(array $seo): string
+{
+    $titre = $seo["titre"] ?? nom_site();
+    $description = $seo["description"] ?? "Application de gestion scolaire pour les écoles du Congo-Brazzaville : inscriptions, notes, bulletins, paiements en FCFA et résultats en ligne.";
+    $indexer = $seo["indexer"] ?? false;
+    $image = url_site() . "/img/apercu-reseaux.png";
+    $b = BASE_URL;
+
+    $h = [];
+    $h[] = '<meta name="description" content="' . e($description) . '">';
+    $h[] = '<meta name="robots" content="' . ($indexer ? "index, follow" : "noindex, nofollow") . '">';
+    if ($indexer) {
+        $h[] = '<link rel="canonical" href="' . e(url_page($seo["action"] ?? "")) . '">';
+    }
+    // Open Graph : l'aperçu (image + titre + texte) quand on partage le lien sur Facebook, WhatsApp, LinkedIn...
+    $h[] = '<meta property="og:type" content="website">';
+    $h[] = '<meta property="og:locale" content="fr_FR">';
+    $h[] = '<meta property="og:site_name" content="' . e(nom_site()) . '">';
+    $h[] = '<meta property="og:title" content="' . e($titre) . '">';
+    $h[] = '<meta property="og:description" content="' . e($description) . '">';
+    $h[] = '<meta property="og:url" content="' . e(url_page($seo["action"] ?? "")) . '">';
+    $h[] = '<meta property="og:image" content="' . e($image) . '">';
+    $h[] = '<meta property="og:image:width" content="1200">';
+    $h[] = '<meta property="og:image:height" content="630">';
+    $h[] = '<meta property="og:image:alt" content="' . e(nom_site()) . ' : gestion scolaire en ligne">';
+    // Twitter / X : grande image
+    $h[] = '<meta name="twitter:card" content="summary_large_image">';
+    $h[] = '<meta name="twitter:title" content="' . e($titre) . '">';
+    $h[] = '<meta name="twitter:description" content="' . e($description) . '">';
+    $h[] = '<meta name="twitter:image" content="' . e($image) . '">';
+    // Favicon (onglet du navigateur), icône iPhone/Android, couleur de la barre du navigateur sur téléphone
+    $h[] = '<link rel="icon" href="' . $b . '/favicon.ico" sizes="any">';
+    $h[] = '<link rel="icon" href="' . $b . '/img/favicon.svg" type="image/svg+xml">';
+    $h[] = '<link rel="apple-touch-icon" href="' . $b . '/img/apple-touch-icon.png">';
+    $h[] = '<link rel="manifest" href="' . $b . '/site.webmanifest">';
+    $h[] = '<meta name="theme-color" content="#0b3d91">';
+    return "    " . implode("\n    ", $h) . "\n";
+}
+
+/** Pages publiques listées dans le sitemap (et donc proposées à Google). */
+function pages_publiques(): array
+{
+    $pages = [
+        ""                => ["accueil.php", "1.0"],
+        "connexion"       => ["connexion.php", "0.6"],
+        "confidentialite" => ["legal/confidentialite.php", "0.3"],
+        "conditions"      => ["legal/conditions.php", "0.3"],
+    ];
+    if (fonction_disponible("portail")) {
+        $pages["resultats"] = ["resultats/portail.php", "0.8"];
+    }
+    return $pages;
+}
+
+/** robots.txt : ce que les robots des moteurs de recherche ont le droit de visiter. */
+function envoyer_robots(): never
+{
+    header("Content-Type: text/plain; charset=UTF-8");
+    echo "# robots.txt de " . nom_site() . "\n"
+       . "User-agent: *\n"
+       . "Allow: /\n"
+       . "# Photos des étudiants, signatures et fichiers envoyés : jamais dans Google\n"
+       . "Disallow: /uploads/\n"
+       . "Disallow: /*action=photo\n"
+       . "Disallow: /*action=signature_image\n"
+       . "\n"
+       . "Sitemap: " . url_site() . "/sitemap.xml\n";
+    exit;
+}
+
+/** sitemap.xml : la liste des pages publiques, au format attendu par Google et Bing. */
+function envoyer_sitemap(): never
+{
+    header("Content-Type: application/xml; charset=UTF-8");
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+       . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach (pages_publiques() as $action => [$vue, $priorite]) {
+        $date = date("Y-m-d", (int) @filemtime(RACINE . "/app/views/" . $vue) ?: time());
+        echo "  <url>\n"
+           . "    <loc>" . e(url_page($action)) . "</loc>\n"
+           . "    <lastmod>$date</lastmod>\n"
+           . "    <priority>$priorite</priority>\n"
+           . "  </url>\n";
+    }
+    echo "</urlset>\n";
+    exit;
+}

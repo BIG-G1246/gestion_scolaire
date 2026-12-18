@@ -14,6 +14,16 @@ require RACINE . "/app/helpers.php";
 require RACINE . "/app/securite.php";
 
 forcer_https();               // en ligne : http:// devient https://
+
+// robots.txt et sitemap.xml (pour Google) : réponses simples, sans session ni cookie.
+// public/.htaccess transforme /robots.txt et /sitemap.xml en index.php?action=robots / sitemap.
+if (($_GET["action"] ?? "") === "robots") {
+    envoyer_robots();
+}
+if (($_GET["action"] ?? "") === "sitemap") {
+    envoyer_sitemap();
+}
+
 envoyer_entetes_securite();   // CSP, anti-clickjacking, HSTS...
 demarrer_session();           // cookie Secure + HttpOnly + SameSite, mode strict
 
@@ -67,7 +77,7 @@ $action = $_GET["action"] ?? "accueil";
 $action = is_string($action) ? $action : "accueil";
 
 // Mot de passe donné par le directeur : l'utilisateur doit d'abord choisir le sien.
-if (est_connecte() && !empty($_SESSION["mdp_a_changer"]) && !in_array($action, ["mon_compte", "deconnexion"], true)) {
+if (est_connecte() && !empty($_SESSION["mdp_a_changer"]) && !in_array($action, ["mon_compte", "deconnexion", "confidentialite", "conditions"], true)) {
     flash("Choisissez votre propre mot de passe avant de continuer.", "warning");
     rediriger("mon_compte");
 }
@@ -81,6 +91,14 @@ switch ($action) {
             break;
         }
         rediriger(est_etudiant() ? "mon_espace" : "tableau_bord");
+        break;
+
+    // Pages légales (publiques)
+    case "confidentialite":
+        require RACINE . "/app/views/legal/confidentialite.php";
+        break;
+    case "conditions":
+        require RACINE . "/app/views/legal/conditions.php";
         break;
 
     // Connexion

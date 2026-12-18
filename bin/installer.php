@@ -44,6 +44,8 @@ $edition  = demander("Édition (demo, finale ou premium)", "premium");
 $ecole    = demander("Nom de l'établissement", "Complexe scolaire et universitaire BIG-G");
 $ville    = demander("Ville et pays", "Brazzaville, République du Congo");
 $https    = $env === "production" ? "1" : "0";
+$app_url  = $env === "production" ? rtrim(demander("Adresse complète du site (ex. https://www.monecole.cg)", ""), "/") : "";
+$contact  = demander("E-mail de contact de l'établissement (confidentialité)", "");
 $hote     = demander("Serveur MySQL", "localhost");
 $base     = demander("Nom de la base", "gestion_scolaire");
 $user     = demander("Utilisateur MySQL dédié (pas root)", "gs_app");
@@ -61,6 +63,8 @@ $contenu = "# Fichier .env créé le " . date("d/m/Y à H:i") . " par bin/instal
     . "NOM_ECOLE=\"" . str_replace('"', "", $ecole) . "\"\n"
     . "VILLE_ECOLE=\"" . str_replace('"', "", $ville) . "\"\n"
     . "FORCER_HTTPS=$https\n"
+    . "APP_URL=$app_url\n"
+    . "CONTACT_EMAIL=" . str_replace(["\n", "\r", " "], "", $contact) . "\n"
     . "DB_HOTE=$hote\n"
     . "DB_BASE=$base\n"
     . "DB_UTILISATEUR=$user\n"

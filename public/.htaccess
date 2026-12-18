@@ -1,4 +1,4 @@
-# public/.htaccess (version 7) : le seul dossier ouvert au web.
+# public/.htaccess (version 8) : le seul dossier ouvert au web.
 Require all granted
 Options -Indexes
 
@@ -6,3 +6,35 @@ Options -Indexes
 <FilesMatch "(^\.|\.(env|sql|md|log|ini|sh|bak)$)">
     Require all denied
 </FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1) HTTPS forcé : toute adresse http:// est redirigée (301 = définitivement) vers https://.
+    #    Sauf sur votre PC (localhost) et sur le réseau local de l'école (192.168.x.x, 10.x.x.x),
+    #    où il n'y a pas de certificat : la démonstration sur XAMPP continue de marcher.
+    #    X-Forwarded-Proto : certains hébergeurs placent un « proxy » HTTPS devant le site.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
+    RewriteCond %{HTTP_HOST} !^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.) [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # 2) robots.txt et sitemap.xml : fabriqués par index.php (ils contiennent l'adresse du site)
+    RewriteRule ^robots\.txt$ index.php?action=robots [L]
+    RewriteRule ^sitemap\.xml$ index.php?action=sitemap [L]
+</IfModule>
+
+# Le fichier site.webmanifest (icône quand on « ajoute à l'écran d'accueil » du téléphone)
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+# Cache navigateur pour les images et icônes (le site se charge plus vite au 2e passage)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType image/x-icon "access plus 1 month"
+    ExpiresByType image/vnd.microsoft.icon "access plus 1 month"
+</IfModule>

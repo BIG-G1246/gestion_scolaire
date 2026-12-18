@@ -66,6 +66,12 @@ class ResultatController
 
         $question = captcha_question();   // nouvelle question à chaque affichage
         $titre = "Résultats scolaires";
+        $seo = [
+            "titre"       => "Résultats scolaires en ligne | " . nom_site(),
+            "description" => "Parents et élèves : consultez les résultats et les bulletins en ligne avec le matricule et le code d'accès remis par l'établissement.",
+            "action"      => "resultats",
+            "indexer"     => true,
+        ];
         require RACINE . "/app/views/resultats/portail.php";
     }
 

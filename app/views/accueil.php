@@ -12,8 +12,17 @@ $nom_ecole = NOM_ECOLE !== "Mon établissement" ? NOM_ECOLE : "Gestion Scolaire"
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Accueil | <?= e($nom_ecole) ?></title>
-    <meta name="description" content="Application de gestion scolaire pensée pour les écoles du Congo-Brazzaville : inscriptions, notes, bulletins, paiements en FCFA et résultats en ligne.">
+<?php
+    // Titre : environ 60 caractères au plus (au-delà, Google le coupe). Description : environ 155 caractères.
+    $seo = [
+        "titre"       => "Gestion scolaire au Congo | " . $nom_ecole,
+        "description" => "Inscriptions, notes, bulletins signés, paiements en FCFA et résultats en ligne : l'application de gestion scolaire des écoles du Congo-Brazzaville.",
+        "action"      => "",
+        "indexer"     => true,
+    ];
+    ?>
+    <title><?= e($seo["titre"]) ?></title>
+<?= balises_seo($seo) ?>
     <link href="<?= BASE_URL ?>/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root {
@@ -438,7 +447,9 @@ $nom_ecole = NOM_ECOLE !== "Mon établissement" ? NOM_ECOLE : "Gestion Scolaire"
             <div class="col-md-6 text-md-end small">
                 <a href="#fonctionnement" class="me-3">Comment ça marche</a>
                 <a href="#espaces" class="me-3">Espaces</a>
-                <a href="<?= BASE_URL ?>/index.php?action=connexion">Connexion</a>
+                <a href="<?= BASE_URL ?>/index.php?action=connexion" class="me-3">Connexion</a>
+                <a href="<?= BASE_URL ?>/index.php?action=confidentialite" class="me-3">Confidentialité</a>
+                <a href="<?= BASE_URL ?>/index.php?action=conditions">Conditions générales</a>
             </div>
         </div>
         <hr class="border-light opacity-25">
@@ -447,6 +458,7 @@ $nom_ecole = NOM_ECOLE !== "Mon établissement" ? NOM_ECOLE : "Gestion Scolaire"
 </footer>
 <div class="bande-congo"></div>
 
+<?php require RACINE . "/app/views/_cookies.php"; ?>
 <script src="<?= BASE_URL ?>/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -67,7 +67,8 @@ function envoyer_entetes_securite(): void
         . "script-src 'self' 'nonce-" . nonce_csp() . "'; "
         . "style-src 'self' 'unsafe-inline'; "
         . "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
-        . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+        . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        . (FORCER_HTTPS ? "; upgrade-insecure-requests" : ""));   // en ligne : toute ressource http:// est chargée en https://
     header("X-Frame-Options: DENY");                    // interdit d'afficher le site dans un cadre (clickjacking)
     header("X-Content-Type-Options: nosniff");          // le navigateur respecte le type annoncé des fichiers
     header("Referrer-Policy: same-origin");             // nos adresses ne sont pas transmises aux autres sites

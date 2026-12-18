@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($titre) ?> | Gestion Scolaire</title>
+    <title><?= e($seo["titre"] ?? ($titre . " | " . nom_site())) ?></title>
+<?= balises_seo($seo ?? ["titre" => $titre . " | " . nom_site()]) /* sans $seo : page privée, cachée à Google */ ?>
     <link href="<?= BASE_URL ?>/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root { --ecole: #0b3d91; --ecole-fonce: #082c69; --largeur-menu: 250px; }
@@ -151,10 +152,13 @@ $badges = compteurs();
 
         <footer class="text-center text-muted py-3 border-top">
             <small>© <?= date("Y") ?> Gestion Scolaire · édition <?= e(libelle_edition()) ?>
-                <?php if (fonction_disponible("portail")): ?> · <a href="<?= BASE_URL ?>/index.php?action=resultats">Résultats en ligne</a><?php endif; ?></small>
+                <?php if (fonction_disponible("portail")): ?> · <a href="<?= BASE_URL ?>/index.php?action=resultats">Résultats en ligne</a><?php endif; ?>
+                · <a href="<?= BASE_URL ?>/index.php?action=confidentialite">Confidentialité</a>
+                · <a href="<?= BASE_URL ?>/index.php?action=conditions">Conditions générales</a></small>
         </footer>
     </div>
 
+    <?php require RACINE . "/app/views/_cookies.php"; ?>
     <script src="<?= BASE_URL ?>/js/bootstrap.bundle.min.js"></script>
     <script src="<?= BASE_URL ?>/js/app.js"></script>
 </body>
