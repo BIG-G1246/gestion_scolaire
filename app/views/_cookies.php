@@ -26,4 +26,4 @@
         </div>
     </div>
 </div>
-<script src="<?= BASE_URL ?>/js/cookies.js"></script>
+<script src="<?= BASE_URL ?>/js/cookies.js?v=<?= VERSION_APPLICATION ?>"></script>

@@ -157,16 +157,16 @@ FileZilla et prévenez-moi avant de continuer.
 
 ## Mettre à jour le site plus tard
 
-- **Code modifié** : renvoyez seulement les fichiers changés avec FileZilla (glisser, puis « Écraser »).
-  Ne renvoyez jamais votre `.env` de XAMPP par-dessus celui du serveur.
-- **Fichier de migration SQL** (`sql/migration_….sql`) : importez-le dans le phpMyAdmin d'InfinityFree,
-  **après avoir supprimé la ligne `USE gestion_scolaire;`** (le nom de la base est différent en ligne).
+Suivez **`MISE_A_JOUR_V11.md`** : envoyez tous les nouveaux fichiers par-dessus les anciens, puis ouvrez le site.
+Si la base doit changer, une page le propose au directeur : elle sauvegarde d'abord, puis met à jour.
+Ne renvoyez jamais votre `.env` de XAMPP par-dessus celui du serveur. Plus besoin d'importer les
+`sql/migration_….sql` à la main.
 
 ## Limites d'InfinityFree à connaître
 
 - Pas d'envoi d'e-mails par PHP (l'application n'en envoie pas : aucun impact).
 - Ressources limitées (nombre de visites et de calculs par jour) : suffisant pour une école de démonstration.
-- Pas de sauvegarde garantie : exportez la base (phpMyAdmin → Exporter) chaque semaine.
+- Pas de sauvegarde garantie : menu Sauvegardes chaque semaine.
 
 ---
 

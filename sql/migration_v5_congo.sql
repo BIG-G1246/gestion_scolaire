@@ -12,7 +12,7 @@
 --
 -- ATTENTION : les emplois du temps et les compositions des classes listées ici sont
 -- remplacés. Les étudiants, les notes déjà saisies et la caisse sont conservés.
--- Le script peut être relancé sans danger.
+-- Version 11 : ce script ne se lance QU'UNE fois, il s'arrête tout seul si la version 5 est déjà installée.
 --
 -- phpMyAdmin : base gestion_scolaire > onglet Importer > ce fichier > Importer.
 -- =====================================================================
@@ -48,7 +48,10 @@ ALTER TABLE compositions ADD COLUMN IF NOT EXISTS session ENUM('normale','rattra
 -- 7) Programme : les matières d'UNE classe, avec leur coefficient pour CETTE classe.
 --    Exemple : Mathématiques = coef 5 en Terminale C, mais coef 2 en Terminale A.
 --    À l'université, le coefficient = les crédits de l'UE, et semestre = 1 ou 2.
-CREATE TABLE IF NOT EXISTS programme (
+-- SÉCURITÉ (version 11) : volontairement SANS « IF NOT EXISTS ». La suite remplace les emplois du temps
+-- et ajoute des élèves de démonstration : une école déjà en V5 ou plus ne doit jamais la relancer.
+-- Si la table existe, MySQL s'arrête ici (« Table 'programme' already exists ») et rien n'est perdu.
+CREATE TABLE programme (
     id INT AUTO_INCREMENT PRIMARY KEY,
     classe_id INT NOT NULL,
     matiere_id INT NOT NULL,

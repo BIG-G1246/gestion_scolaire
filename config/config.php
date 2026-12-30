@@ -7,6 +7,9 @@
 
 define("RACINE", dirname(__DIR__));
 
+// L'heure du Congo, même si le serveur de l'hébergeur est réglé sur un autre pays.
+date_default_timezone_set("Africa/Brazzaville");
+
 /**
  * Lit un fichier .env : une ligne CLE=valeur par réglage. Les lignes vides et celles
  * qui commencent par # sont ignorées. Les guillemets autour de la valeur sont retirés.
@@ -43,7 +46,7 @@ function arret_installation(string $message): never
     echo '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Installation incomplète</title></head>'
        . '<body style="font-family:sans-serif;max-width:640px;margin:3rem auto;line-height:1.5">'
        . '<h1>Installation incomplète</h1><p>' . htmlspecialchars($message, ENT_QUOTES, "UTF-8") . '</p>'
-       . '<p>Suivez le guide <strong>MISE_A_JOUR_V7.md</strong> (étape « Créer le fichier .env »).</p></body></html>';
+       . '<p>Vous venez de faire une mise à jour ? Remettez le fichier <strong>.env</strong> de votre ancienne version à la racine du projet : vos données sont intactes. Première installation : suivez <strong>MISE_A_JOUR_V7.md</strong>.</p></body></html>';
     exit;
 }
 
@@ -95,8 +98,6 @@ if (strlen($cle) < 32 || in_array($cle, $cles_connues, true) || str_contains($cl
 }
 define("CLE_SECRETE", $cle);
 
-$hote = $env["DB_HOTE"] ?? "localhost";
-$base = $env["DB_BASE"] ?? "gestion_scolaire";
 $user = $env["DB_UTILISATEUR"] ?? "";
 $mdp  = $env["DB_MOT_DE_PASSE"] ?? "";
 
@@ -105,19 +106,40 @@ if (ENVIRONNEMENT === "production" && ($user === "root" || $user === "" || strle
     arret_installation("En production, l'application doit utiliser un utilisateur MySQL dédié avec un mot de passe fort (pas root).");
 }
 
-try {
+/**
+ * Ouvre la base de l'école. Sans argument : l'utilisateur du fichier .env.
+ * La page maj.php l'appelle avec l'administrateur MySQL (root sur XAMPP) pour modifier les tables.
+ */
+function connecter_base(?string $user = null, ?string $mdp = null): PDO
+{
+    $env = lire_env(RACINE . "/.env");
     $pdo = new PDO(
-        "mysql:host=$hote;dbname=$base;charset=utf8mb4",
-        $user,
-        $mdp,
+        "mysql:host=" . ($env["DB_HOTE"] ?? "localhost") . ";dbname=" . ($env["DB_BASE"] ?? "gestion_scolaire") . ";charset=utf8mb4",
+        $user ?? ($env["DB_UTILISATEUR"] ?? ""),
+        $mdp ?? ($env["DB_MOT_DE_PASSE"] ?? ""),
         [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]
     );
+    try {
+        $pdo->exec("SET time_zone = '" . date("P") . "'");   // MySQL à la même heure que PHP
+    } catch (PDOException) {
+        // hébergeur qui refuse : on garde l'heure du serveur
+    }
+    return $pdo;
+}
+
+try {
+    $pdo = connecter_base();
 } catch (PDOException $e) {
     error_log("[gestion_scolaire] Connexion MySQL impossible : " . $e->getMessage());
-    die("Base indisponible.");
+    if (PHP_SAPI !== "cli") {
+        http_response_code(503);
+        header("Retry-After: 120");
+        header("Content-Type: text/html; charset=UTF-8");
+    }
+    die("Base de données indisponible. Vérifiez que MySQL est démarré, puis rechargez la page.");
 }
-unset($env, $cle, $mdp);
+unset($env, $cle, $mdp, $user);

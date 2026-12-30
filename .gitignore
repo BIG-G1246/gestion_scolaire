@@ -18,3 +18,8 @@ stockage/logs/*
 # Assistant d'installation (version 10) : propres à chaque serveur
 stockage/installe.lock
 stockage/code_installation.txt
+
+# Sauvegardes de la base (données personnelles) et mode maintenance (version 11)
+stockage/sauvegardes/*
+!stockage/sauvegardes/.htaccess
+stockage/maintenance.lock

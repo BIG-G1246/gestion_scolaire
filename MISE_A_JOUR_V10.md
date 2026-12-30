@@ -73,7 +73,8 @@ qui peut seulement lire, ajouter, modifier et supprimer des lignes (pas supprime
 
 ## Réinstaller (autre école sur le même serveur)
 
-Supprimez `.env` et `stockage/installe.lock`, videz la base dans phpMyAdmin (Tout cocher → Supprimer), puis
+**Attention : ceci efface l'école. Pour une simple mise à jour, suivez `MISE_A_JOUR_V11.md`.** Faites d'abord une sauvegarde
+(menu Sauvegardes). Ensuite, supprimez `.env` et `stockage/installe.lock`, videz la base dans phpMyAdmin (Tout cocher → Supprimer), puis
 rouvrez le site.
 
 `bin/installer.php` et `bin/creer_membre.php` marchent toujours, par exemple pour réinitialiser le mot de passe du directeur.

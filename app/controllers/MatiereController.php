@@ -64,16 +64,16 @@ class MatiereController
         $erreurs = [];
 
         $longueur = mb_strlen($matiere['nom']);
-        if ($longueur < 2 || $longueur > 50) {
-            $erreurs['nom'] = 'Le nom doit contenir entre 2 et 50 caractères.';
+        if ($longueur < 2 || $longueur > 120) {
+            $erreurs['nom'] = 'Le nom doit contenir entre 2 et 120 caractères.';
         }
 
-        // FILTER_VALIDATE_INT renvoie l'entier, ou false si ce n'est pas un entier de 1 à 10.
+        // FILTER_VALIDATE_INT renvoie l'entier, ou false si ce n'est pas un entier de 1 à 20.
         $coefficient = filter_var($matiere['coefficient'], FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1, 'max_range' => 10],
+            'options' => ['min_range' => 1, 'max_range' => 20],
         ]);
         if ($coefficient === false) {
-            $erreurs['coefficient'] = 'Le coefficient doit être un nombre entier entre 1 et 10.';
+            $erreurs['coefficient'] = 'Le coefficient doit être un nombre entier entre 1 et 20.';
         }
 
         if (empty($erreurs)) {

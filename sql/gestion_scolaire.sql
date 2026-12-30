@@ -1,7 +1,8 @@
 SET NAMES utf8mb4;
 
-DROP DATABASE IF EXISTS gestion_scolaire;
-CREATE DATABASE gestion_scolaire
+-- Version 11 : ce script n'efface PLUS une base existante. Importé par erreur dans une école
+-- qui travaille déjà, il s'arrête à la première table (« Table 'membres' already exists »).
+CREATE DATABASE IF NOT EXISTS gestion_scolaire
     DEFAULT CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 USE gestion_scolaire;

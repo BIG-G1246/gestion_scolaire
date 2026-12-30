@@ -18,7 +18,7 @@ ini_set("display_errors", "0");
 error_reporting(E_ALL);
 
 $racine = dirname(__DIR__);
-require $racine . "/app/installation.php";
+require $racine . "/app/mises_a_jour.php";   // charge aussi app/installation.php
 require $racine . "/app/securite.php";   // erreurs_mot_de_passe(), texte_aleatoire()
 
 $fichier_env  = $racine . "/.env";
@@ -72,7 +72,7 @@ if (is_file($fichier_env) || is_file($fichier_lock)) {
     page("Déjà installé",
         '<div class="card shadow-sm"><div class="card-body p-4"><h1 class="h4">L\'application est déjà installée</h1>'
         . '<p>Pour votre sécurité, l\'assistant est verrouillé dès que l\'installation est terminée.</p>'
-        . '<p class="mb-4">Pour réinstaller (par exemple pour une autre école), supprimez d\'abord le fichier '
+        . '<p class="mb-4">Pour réinstaller (par exemple pour une autre école), FAITES D\'ABORD UNE SAUVEGARDE (menu Sauvegardes), puis supprimez le fichier '
         . '<code>.env</code> et le fichier <code>stockage/installe.lock</code> sur le serveur, puis videz la base.</p>'
         . '<a class="btn btn-primary" href="index.php">Aller au site</a></div></div>', 403);
 }
@@ -207,8 +207,9 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
             $pdo->exec("USE `{$r['db_base']}`");
             if (!base_est_vide($pdo)) {
                 $erreurs[] = "La base « {$r['db_base']} » contient déjà des tables. Par sécurité, l'assistant n'installe que dans "
-                           . "une base VIDE (pour ne jamais écraser une école existante). Choisissez une autre base ou videz-la "
-                           . "dans phpMyAdmin (Tout cocher → Supprimer).";
+                           . "une base VIDE (pour ne jamais écraser une école existante). "
+                           . "Vous faites une MISE À JOUR d'une école qui travaille déjà ? N'effacez rien : remettez simplement votre "
+                           . "ancien fichier .env à la racine du projet. Pour une école neuve, choisissez une autre base, vide.";
                 $pdo = null;
             }
         } catch (PDOException $ex) {
@@ -226,6 +227,10 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
             $nb = installer_schema($pdo, $racine . "/sql");
             if ($r["donnees"] === "neuve") {
                 vider_donnees_demo($pdo);
+            }
+            creer_table_mises_a_jour($pdo);   // école neuve : toutes les mises à jour sont déjà dedans
+            foreach (array_keys(MISES_A_JOUR) as $nom_maj) {
+                noter_mise_a_jour($pdo, $nom_maj);
             }
             creer_directeur($pdo, $r["login"], $r["mdp"]);
 

@@ -13,7 +13,7 @@
     ?>
     <title><?= e($seo["titre"]) ?></title>
 <?= balises_seo($seo) ?>
-    <link href="<?= BASE_URL ?>/css/bootstrap.min.css" rel="stylesheet">
+    <link href="<?= BASE_URL ?>/css/bootstrap.min.css?v=<?= VERSION_APPLICATION ?>" rel="stylesheet">
     <style>
         :root { --couleur-ecole: #0b3d91; }
         body { background: linear-gradient(135deg, var(--couleur-ecole), #1e6bd6); }
