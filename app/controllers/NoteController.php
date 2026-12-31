@@ -75,6 +75,10 @@ class NoteController
             $ratt = $universite ? $this->lire($ratt_env[$mid] ?? "") : "";
             $saisies_ratt[$mid] = $ratt;
 
+            if ($brut === "" && $ratt !== "") {   // sans ce message, la note de rattrapage serait perdue en silence
+                $erreurs[$mid] = $ligne["matiere"] . " : saisissez aussi la note de la session normale.";
+                continue;
+            }
             if ($brut === "") {
                 $valeurs[$mid] = null;   // case vide : pas de note (on supprime l'ancienne)
                 continue;

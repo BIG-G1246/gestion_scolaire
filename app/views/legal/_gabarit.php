@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($seo["titre"]) ?></title>
 <?= balises_seo($seo) ?>
-    <link href="<?= BASE_URL ?>/css/bootstrap.min.css" rel="stylesheet">
+    <link href="<?= BASE_URL ?>/css/bootstrap.min.css?v=<?= VERSION_APPLICATION ?>" rel="stylesheet">
     <style>
         :root { --bleu: #0b3d91; --bleu-fonce: #062a66; }
         body { color: #1d2433; background: #f5f7fb; }

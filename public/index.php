@@ -10,8 +10,19 @@ if (is_dir(RACINE . "/stockage/logs") && is_writable(RACINE . "/stockage/logs"))
     ini_set("error_log", RACINE . "/stockage/logs/php_erreurs.log");
 }
 
+// Un fichier oublié ou coupé pendant l'envoi d'une mise à jour arrête PHP net (page blanche).
+// On affiche une page claire à la place ; le détail est dans stockage/logs/php_erreurs.log.
+register_shutdown_function(function (): void {
+    $err = error_get_last();
+    if ($err !== null && in_array($err["type"], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) && !headers_sent()) {
+        http_response_code(500);
+        require RACINE . "/app/views/500.php";
+    }
+});
+
 require RACINE . "/app/helpers.php";
 require RACINE . "/app/securite.php";
+require RACINE . "/app/mises_a_jour.php";
 
 forcer_https();               // en ligne : http:// devient https://
 
@@ -25,6 +36,16 @@ if (($_GET["action"] ?? "") === "sitemap") {
 }
 
 envoyer_entetes_securite();   // CSP, anti-clickjacking, HSTS...
+
+// Page 500 : une erreur imprévue (base arrêtée, bug) affiche une page propre au lieu du message technique.
+// Le détail est écrit dans stockage/logs/php_erreurs.log (dossier interdit au web).
+set_exception_handler(function (Throwable $ex): void {
+    error_log("[gestion_scolaire] " . $ex->getMessage() . " dans " . $ex->getFile() . ":" . $ex->getLine());
+    http_response_code(500);
+    require RACINE . "/app/views/500.php";
+});
+
+bloquer_si_mise_a_jour($pdo); // nouveaux fichiers mais base pas encore à jour : page d'attente (voir maj.php)
 demarrer_session();           // cookie Secure + HttpOnly + SameSite, mode strict
 
 // Modèles
@@ -58,14 +79,7 @@ require RACINE . "/app/controllers/NotificationController.php";
 require RACINE . "/app/controllers/ResultatController.php";
 require RACINE . "/app/controllers/StatistiqueController.php";
 require RACINE . "/app/controllers/SignatureController.php";
-
-// Page 500 : une erreur imprévue (base arrêtée, bug) affiche une page propre au lieu du message technique.
-// Le détail est écrit dans stockage/logs/php_erreurs.log (dossier interdit au web).
-set_exception_handler(function (Throwable $ex): void {
-    error_log("[gestion_scolaire] " . $ex->getMessage() . " dans " . $ex->getFile() . ":" . $ex->getLine());
-    http_response_code(500);
-    require RACINE . "/app/views/500.php";
-});
+require RACINE . "/app/controllers/SauvegardeController.php";
 
 verifier_expiration();   // 20 minutes sans activité
 verifier_session();      // 8 heures au plus, compte toujours valide, « déconnecter partout »
@@ -224,6 +238,17 @@ switch ($action) {
         break;
     case "compte_reinitialiser":
         (new AdminController($pdo))->compteReinitialiser();
+        break;
+
+    // Sauvegardes de la base (directeur)
+    case "sauvegardes":
+        (new SauvegardeController($pdo))->index();
+        break;
+    case "sauvegarde_creer":
+        (new SauvegardeController($pdo))->creer();
+        break;
+    case "sauvegarde_telecharger":
+        (new SauvegardeController($pdo))->telecharger();
         break;
 
     // Espace étudiant

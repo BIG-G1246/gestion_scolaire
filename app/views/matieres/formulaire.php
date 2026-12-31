@@ -17,7 +17,7 @@ ob_start();
 
                     <div class="mb-3">
                         <label for="nom" class="form-label">Nom de la matière</label>
-                        <input type="text" id="nom" name="nom" maxlength="50" required
+                        <input type="text" id="nom" name="nom" maxlength="120" required
                                class="form-control <?= isset($erreurs['nom']) ? 'is-invalid' : '' ?>"
                                value="<?= e($matiere['nom']) ?>">
                         <?php if (isset($erreurs['nom'])): ?>
@@ -27,7 +27,7 @@ ob_start();
 
                     <div class="mb-4">
                         <label for="coefficient" class="form-label">Coefficient (1 à 10)</label>
-                        <input type="number" id="coefficient" name="coefficient" min="1" max="10" step="1" required
+                        <input type="number" id="coefficient" name="coefficient" min="1" max="20" step="1" required
                                class="form-control <?= isset($erreurs['coefficient']) ? 'is-invalid' : '' ?>"
                                value="<?= e($matiere['coefficient']) ?>">
                         <?php if (isset($erreurs['coefficient'])): ?>

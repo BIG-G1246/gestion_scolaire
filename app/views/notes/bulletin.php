@@ -217,7 +217,7 @@ ob_start();
 
 <?php if (fonction_disponible("pdf")): ?>
     <!-- html2pdf.js (Premium) : transforme le bloc #bulletin en vrai fichier PDF, dans le navigateur. -->
-    <script src="<?= BASE_URL ?>/js/html2pdf.bundle.min.js"></script>
+    <script src="<?= BASE_URL ?>/js/html2pdf.bundle.min.js?v=<?= VERSION_APPLICATION ?>"></script>
     <script <?= nonce_attr() ?>>
         document.getElementById("btn-pdf").addEventListener("click", function () {
             html2pdf().set({

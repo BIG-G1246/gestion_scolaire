@@ -23,7 +23,7 @@ $nom_ecole = NOM_ECOLE !== "Mon établissement" ? NOM_ECOLE : "Gestion Scolaire"
     ?>
     <title><?= e($seo["titre"]) ?></title>
 <?= balises_seo($seo) ?>
-    <link href="<?= BASE_URL ?>/css/bootstrap.min.css" rel="stylesheet">
+    <link href="<?= BASE_URL ?>/css/bootstrap.min.css?v=<?= VERSION_APPLICATION ?>" rel="stylesheet">
     <style>
         :root {
             --bleu: #0b3d91; --bleu-fonce: #062a66; --bleu-clair: #e8f0fd;
@@ -459,6 +459,6 @@ $nom_ecole = NOM_ECOLE !== "Mon établissement" ? NOM_ECOLE : "Gestion Scolaire"
 <div class="bande-congo"></div>
 
 <?php require RACINE . "/app/views/_cookies.php"; ?>
-<script src="<?= BASE_URL ?>/js/bootstrap.bundle.min.js"></script>
+<script src="<?= BASE_URL ?>/js/bootstrap.bundle.min.js?v=<?= VERSION_APPLICATION ?>"></script>
 </body>
 </html>

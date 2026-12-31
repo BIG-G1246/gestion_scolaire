@@ -1,0 +1,30 @@
+name: Tests des mises à jour
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  mise-a-jour:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql, mbstring, zip, gd, curl, fileinfo
+      - name: Syntaxe PHP
+        run: find app bin config public tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Manifeste à jour
+        run: php bin/preparer_version.php --verifier
+      - name: Mise à jour d'une école existante
+        run: php tests/test_mise_a_jour.php
